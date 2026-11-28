@@ -16,13 +16,13 @@ En base a las historias de usuario y a los casos de uso, se pueden definir las s
 
 | **Entidad**| **Rol**|
 |:--:|-|
-| *Cliente*| Esta entidad almacena los datos del cliente, incluida su información de contacto en caso de ser necesario, su ubicación que se usará para realizar las entregas. |
-|*Repartidor*| Esta entidad almacena los datos de los repartidores de la empresa, debe incluir su información personal, e información sobre si está disponible en ese momento, cuál es el máximo de entregas que puede tener asignadas y un identificador dentro de la empresa.|
-|*Paquete*| Esta entidad almacena información sobre el paquete depositado para un cliente, debe contener una descripción del paquete, junto con indicaciones especiales si es necesario, y debe permitir monitorear su estado. Además debe contar con un código único de paquete para generar el QR de confirmación de la entrega, y para permitir monitorear su estado si está en camino.|
-|*Entrega*|Esta entidad almacena la información de la entrega en progreso de un paquete al cliente, por medio del repartidor. Debe indicar en qué momento inicia y acaba, permitir monitorear los cambios de estado e incidencias durante el recorrido, y contar con un código de verificación generado para la confirmación.|
-|*Incidencia*|Esta entidad almacena la información del reporte de una incidencia o problema ocurrida durante la entrega que pueda retrasar su llegada, con el fin de informar al cliente y al administrador.|
-|*Cuenta*|Esta entidad almacena información para autenticar y autorizar el acceso de los usuarios al sistema. Esta entidad debe almacenar las credenciales de cada usuario, su código de empleado, su rol (Administrador o Repartidor), e indicar si la cuenta sigue activa.|
-|*Posición GPS*| Esta entidad almacena la información de la ubicación del repartidor en un momento dado durante la entrega, por lo que recolecta su latitud, longitud y momento de captura del dato para poder ordernar las posiciones y reconstruir su recorrido.|
+| *Cliente*| <ins>Esta entidad representa a un cliente que recibe los paquetes entregados por la empresa.</ins> Almacena los datos del cliente, incluida su información de contacto en caso de ser necesario, su ubicación que se usará para realizar las entregas y un código único para verificar su identidad. |
+|*Repartidor*| <ins>Esta entidad representa a un repartidor que trabaja para la empresa</ins>. Almacena los datos de los repartidores de la empresa, incluida su información personal, e información sobre si está disponible en ese momento, cuál es el máximo de entregas que puede tener asignadas y un identificador dentro de la empresa.|
+|*Paquete*| <ins>Esta entidad representa un paquete almacenado en la empresa y que debe ser entregado a un cliente.</ins> Debe contener una descripción del paquete, junto con indicaciones especiales si es necesario.|
+|*Entrega*|<ins>Esta entidad almacena la información de la entrega en progreso de un paquete al cliente, por medio del repartidor</ins>. Debe indicar en qué momento inicia y acaba, permitir monitorear los cambios de estado durante el recorrido, y contar con un código de verificación generado para la confirmación.|
+|*Incidencia*|<ins>Esta entidad almacena la información del reporte de una incidencia o problema ocurrida durante la entrega</ins> que pueda retrasar su llegada, con el fin de informar al cliente y al administrador. Debe indicar el tipo de incidencia, y cuándo fue reportada.|
+|*Cuenta*|<ins>Esta entidad almacena información para autenticar y autorizar el acceso de los usuarios al sistema.</ins> Debe guardar las credenciales de cada usuario, su código de empleado, su rol (Administrador o Repartidor), e indicar si la cuenta sigue activa.|
+|*Posición GPS*| <ins>Esta entidad almacena la información de la ubicación del repartidor en un momento dado durante la entrega</ins>, por lo que recolecta su latitud, longitud y momento de captura del dato para poder ordernar las posiciones y reconstruir su recorrido.|
 
 
 ## 2. Relaciones y entidades derivadas
@@ -50,9 +50,9 @@ En base a un análisis más detallado de los requisitos del sistema, se definier
 
 | **Entidad Derivada**|**Deriva de**|**Rol**|
 |:-:|-|-|
-| *EstadoEntrega*| **Entrega**| Esta entidad almacena la información sobre los cambios de estado de una entrega, es decir la fecha de transición, el estado original y el nuevo estado. De acuerdo con la historia de usuario **HU5**, existen 4 estados para una entrega: <ins>En progreso, cancelada,atrasada y completada</ins>. |
-| *EstadoPaquete*| **Paquete**| Esta entidad almacena la información sobre los cambios de estado de un paquete, es decir la fecha de transición, el estado original y el nuevo estad. De acuerdo con las historias de usuario, existen 5 estados para un paquete: <ins>Almacenado(En bodega), en distribución, perdido, dañado o entregado</ins>|
-|*Recorrido*|**Envío**|Esta entidad representa la lista diaria de entregas que maneja un repartidor. Almacena la información sobre la fecha, el orden de entregas, el total de entregas de ese recorrido, el total de entregas completado. Esta entidad recolecta los datos del GPS, para mejorar la trazabilidad al reconstruir el recorrido de cada día en lugar de por entrega, y permite manejar casos de entregas sin completar.|
+| *EstadoEntrega*| **Entrega**| <ins>Esta entidad almacena la información sobre los cambios de estado de una entrega</ins>, es decir la fecha de transición, el estado original y el nuevo estado. De acuerdo con la historia de usuario **HU5**, existen 4 estados para una entrega: <ins>En progreso, cancelada,atrasada y completada</ins>. |
+| *EstadoPaquete*| **Paquete**| <ins>Esta entidad almacena la información sobre los cambios de estado de un paquete</ins>, es decir la fecha de transición, el estado original y el nuevo estad. De acuerdo con las historias de usuario, existen 5 estados para un paquete: <ins>Almacenado(En bodega), en distribución, perdido, dañado o entregado</ins>|
+|*Recorrido*|**Entrega**|<ins>Esta entidad representa la lista diaria de entregas que maneja un repartidor.</ins> Almacena la información sobre la fecha, el orden de entregas, el total de entregas de ese recorrido, el total de entregas completado. Esta entidad agrupa los datos de ubicación, para mejorar la trazabilidad al reconstruir el recorrido de cada día en lugar de por entrega, y permite manejar casos de entregas sin completar.|
 
 Con estas entidades, el diagrama ER actualizado es el siguiente:
 las siguientes relaciones:
@@ -115,6 +115,7 @@ erDiagram
 |*direccion*|*Texto*|Calles y referencia de ubicación para encontrar la ubicación proporcionada por el cliente para recibir paquetes..|X|
 |*dir_latitud*|*Decimal*|Latitud de la ubicación proporcionada por el cliente.|X|
 |*dir_longitud*|*Decimal*|Longitud de la ubicación proporcionada por el cliente.|X|
+|*cod_identificacion*|*String*|Código aleatorio y único que permite verificar la identidad del cliente. Se usa como alternativa al QR de la entrega|X|
 
 #### Paquete
 | **Atributo** | **Tipo** | **Descripción** | **Obligatorio (No nulo)** |
@@ -124,6 +125,7 @@ erDiagram
 |*descripcion_completa*|*Texto*|Descripción detallada del contenido|X|
 |*estado*|*String(enum)*|Estado del paquete [Almacenado(En bodega), en distribución, perdido, dañado o entregado]|X|
 |*instrucc_adicionales*|*Texto*|Instrucciones adicionales sobre el manejo del paquete (Ej: conservar frío, no voltear, etc)||
+|*cod_guia*|Código único que permite hacer el seguimiento del paquete por parte del cliente.|
 
 #### EstadoPaquete
 | **Atributo** | **Tipo** | **Descripción** | **Obligatorio (No nulo)** |
@@ -132,6 +134,17 @@ erDiagram
 |*estado_anterior*|*String(enum)*|Estado previo del paquete [Almacenado(En bodega), en distribución, perdido, dañado o entregado]|X|
 |*estado_actual*|*String(enum)*|Estado nuevo del paquete [Almacenado(En bodega), en distribución, perdido, dañado o entregado]|X|
 |*actualizado*|*Timestamp*|Fecha y hora en que se da el cambio de estado|X|
+
+Los estados que se manejan en `Paquete` y `EstadoPaquete` son los siguientes
+
+|*Estado*|*Descripción*|
+|:-:|-|
+|*Almacenado*| El paquete se encuentra en bodega, a espera de ser asignado a una entrega.|
+|*Pendiente*| El paquete ha sido asignado a una entrega.|
+|*En camino*|El paquete fue recogido de bodega y el repartidor lo está llevando a la ubicación del cliente|
+|*Dañado*|El paquete ha sido entregado al cliente pero presentaba daños.|
+|*Perdido*|El paquete no fue encontrado por el repartidor cuando fue a retirarlo en bodega. (Debe estar antes en pendiente)|
+|*Entregado*|Paquete entregado exitosamente y sin daños al cliente.|
 
 #### Entrega
 | **Atributo** | **Tipo** | **Descripción** | **Obligatorio (No nulo)** |
@@ -143,15 +156,25 @@ erDiagram
 |*inicio*|*Timestamp*|Fecha y hora en que empieza el recorrido de la entrega||
 |*fin*|*Timestamp*|Fecha y hora en que concluye el recorrido de la entrega, sea por completarla o por su cancelación.||
 |*cod_confirmacion*|*String*|Código generado aleatoriamente al momento de su creación, usado para generar el QR de confirmación de la entrega. Se muestra únicamente al cliente, y puede ser leído por la app del repartidor|X|
-|*cod_rastreo*|*String*|Código para acceder al rastreo, se genera al momento de iniciar el trayecto de la entrega junto con el respectivo mapa. Se muestra a todos los usuarios.||
+|*cod_rastreo*|*String*|Código para acceder al rastreo, se genera al momento de iniciar el trayecto de la entrega junto con el respectivo mapa. Puede ser consultado por cualquier usuario (cliente, repartidor o administrador.).||
 
 #### EstadoEntrega
 | **Atributo** | **Tipo** | **Descripción** | **Obligatorio (No nulo)** |
 |:-:|:-:|-|:-:|
 |*cod_entrega*|*String*|Atributo que vincula con la entrega.|X|
 |*estado_anterior*|*String(enum)*|Estado previo de la entrega [En progreso, cancelada,atrasada, completada].|X|
-|*estado_actual*|*String(enum)*|Estado nuevo de la entrega [En progreso, cancelada,atrasada, completada].|X|
+|*nuevo_estado*|*String(enum)*|Estado nuevo de la entrega [En progreso, cancelada,atrasada, completada].|X|
 |*actualizado*|*Timestamp*|Fecha y hora en que se da el cambio de estado.|X|
+
+Los estados que se manejan en `Entrega` y `EstadoEntrega` son los siguientes
+
+|*Estado*|*Descripción*|
+|:-:|-|
+|*Asignada*| La entrega ha sido creada y asignada al repartidor, pero aún está a la cola en su recorrido.|
+|*En progreso*| El repartidor se encuentra realizando el recorrido de esta entrega, dirigiéndose hacia la ubicación del cliente|
+|*Retrasada*|Se ha reportado una incidencia que retrasó al repartidor, pero la entrega sigue en progreso.|
+|*Cancelada*|La entrega ha sido cancelado debido a órdenes de la empresa, pedido del cliente, o por una incidencia demasiado severa (incluye caso en que el paquete se pierde o sufre daños).|
+|*Completada*|La entrega ha sido completada y confirmada usando el QR de verificación o el código de cliente.|
 
 #### Incidencia
 | **Atributo** | **Tipo** | **Descripción** | **Obligatorio (No nulo)** |
@@ -233,6 +256,7 @@ erDiagram
         text direccion_entrega
         double longitud
         double latitud
+        string cod_cliente
     }
     REPARTIDOR {
         uuid id_repartidor PK
@@ -251,6 +275,7 @@ erDiagram
         string descripcion
         text detalle
         text instrucciones_manejo
+        string cod_guia
     }
 ```
 
