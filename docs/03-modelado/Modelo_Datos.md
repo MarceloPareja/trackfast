@@ -123,9 +123,9 @@ erDiagram
 |*cod_cliente*|*String*|Atributo que vincula con el cliente a quien se envía el paquete|X|
 |*descripcion_breve*|*String*|Descripción breve del contenido|X|
 |*descripcion_completa*|*Texto*|Descripción detallada del contenido|X|
-|*estado*|*String(enum)*|Estado del paquete [Almacenado(En bodega), en distribución, perdido, dañado o entregado]|X|
+|*estado*|*String(enum)*|El último estado del paquete [Almacenado(En bodega), en distribución, perdido, dañado o entregado]|X|
 |*instrucc_adicionales*|*Texto*|Instrucciones adicionales sobre el manejo del paquete (Ej: conservar frío, no voltear, etc)||
-|*cod_guia*|Código único que permite hacer el seguimiento del paquete por parte del cliente.|
+|*cod_guia*|Código único que permite hacer el seguimiento del paquete por parte del cliente y el administrador.|X|
 
 #### EstadoPaquete
 | **Atributo** | **Tipo** | **Descripción** | **Obligatorio (No nulo)** |
@@ -141,7 +141,7 @@ Los estados que se manejan en `Paquete` y `EstadoPaquete` son los siguientes
 |:-:|-|
 |*Almacenado*| El paquete se encuentra en bodega, a espera de ser asignado a una entrega.|
 |*Pendiente*| El paquete ha sido asignado a una entrega.|
-|*En camino*|El paquete fue recogido de bodega y el repartidor lo está llevando a la ubicación del cliente|
+|*En distribución*|El paquete fue recogido de bodega y el repartidor lo está llevando a la ubicación del cliente|
 |*Dañado*|El paquete ha sido entregado al cliente pero presentaba daños.|
 |*Perdido*|El paquete no fue encontrado por el repartidor cuando fue a retirarlo en bodega. (Debe estar antes en pendiente)|
 |*Entregado*|Paquete entregado exitosamente y sin daños al cliente.|
@@ -151,19 +151,18 @@ Los estados que se manejan en `Paquete` y `EstadoPaquete` son los siguientes
 |:-:|:-:|-|:-:|
 |*cod_recorrido*|*String*|Atributo que vincula con el recorrido y por tanto al repartidor.|X|
 |*cod_paquete*|*String*|Atributo que vincula con el paquete|X|
-|*estado*|*String(enum)*|Estado de la entrega [En progreso, cancelada,atrasada, completada]|X|
+|*estado*|*String(enum)*|El último estado de la entrega [Asingada, En progreso, cancelada, atrasada, completada]|X|
 |*asignado*|*Timestamp*|Fecha y hora en que se asignó la entrega.|X|
 |*inicio*|*Timestamp*|Fecha y hora en que empieza el recorrido de la entrega||
 |*fin*|*Timestamp*|Fecha y hora en que concluye el recorrido de la entrega, sea por completarla o por su cancelación.||
 |*cod_confirmacion*|*String*|Código generado aleatoriamente al momento de su creación, usado para generar el QR de confirmación de la entrega. Se muestra únicamente al cliente, y puede ser leído por la app del repartidor|X|
-|*cod_rastreo*|*String*|Código para acceder al rastreo, se genera al momento de iniciar el trayecto de la entrega junto con el respectivo mapa. Puede ser consultado por cualquier usuario (cliente, repartidor o administrador.).||
 
 #### EstadoEntrega
 | **Atributo** | **Tipo** | **Descripción** | **Obligatorio (No nulo)** |
 |:-:|:-:|-|:-:|
 |*cod_entrega*|*String*|Atributo que vincula con la entrega.|X|
 |*estado_anterior*|*String(enum)*|Estado previo de la entrega [En progreso, cancelada,atrasada, completada].|X|
-|*nuevo_estado*|*String(enum)*|Estado nuevo de la entrega [En progreso, cancelada,atrasada, completada].|X|
+|*nuevo_estado*|*String(enum)*|Estado nuevo de la entrega [Asignada, en progreso, cancelada,atrasada, completada].|X|
 |*actualizado*|*Timestamp*|Fecha y hora en que se da el cambio de estado.|X|
 
 Los estados que se manejan en `Entrega` y `EstadoEntrega` son los siguientes
@@ -173,7 +172,7 @@ Los estados que se manejan en `Entrega` y `EstadoEntrega` son los siguientes
 |*Asignada*| La entrega ha sido creada y asignada al repartidor, pero aún está a la cola en su recorrido.|
 |*En progreso*| El repartidor se encuentra realizando el recorrido de esta entrega, dirigiéndose hacia la ubicación del cliente|
 |*Retrasada*|Se ha reportado una incidencia que retrasó al repartidor, pero la entrega sigue en progreso.|
-|*Cancelada*|La entrega ha sido cancelado debido a órdenes de la empresa, pedido del cliente, o por una incidencia demasiado severa (incluye caso en que el paquete se pierde o sufre daños).|
+|*Cancelada*|La entrega ha sido cancelado debido a órdenes de la empresa, pedido del cliente, o por una incidencia demasiado severa (incluye caso en que el paquete se pierde).|
 |*Completada*|La entrega ha sido completada y confirmada usando el QR de verificación o el código de cliente.|
 
 #### Incidencia
@@ -256,7 +255,7 @@ erDiagram
         text direccion_entrega
         double longitud
         double latitud
-        string cod_cliente
+        string cod_identificacion
     }
     REPARTIDOR {
         uuid id_repartidor PK
@@ -309,7 +308,6 @@ erDiagram
         datetime inicio
         datetime fin
         string codigo_confirmacion
-        string codigo_rastreo
     }
     ESTADO_ENTREGA {
         uuid id_estado_entrega PK
