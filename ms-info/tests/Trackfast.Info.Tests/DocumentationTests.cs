@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace Trackfast.Info.Tests;
+namespace ec.edu.espe.trackfast.Tests;
 
 public class DocumentationTests
 {
