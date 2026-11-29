@@ -1,9 +1,6 @@
 # Entornos de Trackfast
 En este documento se definen los entornos con los que se trabajará en el proyecto.
 
->[!Important]
-> Como la arquitectura de microservicios implica que cada servicio se desarrolla por separado, cada servicio debe contar con estos entornos. 
-
 ## Resumen
 | **Entorno** | **Perfil** | **Base de datos** | **Cómo se ejecuta** | **Responsable** |
 |---------|--------|---------------|-----------------|-------------|
@@ -11,6 +8,10 @@ En este documento se definen los entornos con los que se trabajará en el proyec
 | Pruebas | Testing | PostgreSQL o MongoDB en testcontainers | `dotnet build && dotnet test --no-build && dotnet pack` | Marcelo Pareja (Testing y QA) |
 | Preproducción | Staging | PostgreSQL y MongoDB (Docker Compose) | `docker compose up` | Gabriel López (DevOps y Analista) |
 | Producción | Production | PostgreSQL y MongoDB en pods de Kubernetes (Minikube) | `minikube-start` | Mateo Medranda (Líder del proyecto) y Gabriel López (DevOps y Analista)  |
+
+>[!Important]
+>Como la arquitectura de microservicios implica que cada servicio se desarrolla por separado, cada servicio debe contar su propio entorno de desarollo y pruebas. Los entornos de preproducción y producción se manejan con todos los componentes.
+
 
 >[!Tip]
 >Dentro de .NET los perfiles se manejan desde los archivos `appsettings.json`, donde cada archivo representa un perfil diferente. Al crear el proyecto, por defecto suelen crearse el `appsettings.json` principal y el `appsettings.Development.json`, por lo que crear nuevos perfiles es cuestión de más de estos archivos con sus respectivas configuraciones.
