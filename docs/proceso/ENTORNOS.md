@@ -82,11 +82,46 @@ docker ps
 Una vez creado el esqueleto, desde la carpeta que contenga el `.csproj` del microservicio se deberá ejecutar `dotnet restore`, `dotnet build` y `dotnet run`, y comprobar su conexión con la base de datos local y una respuesta de su API. Estos pasos quedan como criterio de verificación del futuro esqueleto; todavía no pueden ejecutarse sobre el repositorio documental actual.
  
 ## Variables de entorno (solo nombres, nunca valores)
-<!--Pendiente de definir-->
-<!-- | Variable | Entornos | Para qué |
+
+Los perfiles se seleccionan con `ASPNETCORE_ENVIRONMENT`. La configuración común vive en `appsettings.json` y cada perfil en `appsettings.{Perfil}.json`. Cualquier valor de esos archivos puede sobrescribirse con una variable de entorno usando `__` como separador de secciones (por ejemplo, `ConnectionStrings__Postgres`). Ningún secreto real debe versionarse.
+
+### Variables de aplicación
+
+| Variable | Entornos | Para qué |
 |----------|----------|----------|
-| DB_URL | preprod, prod | URL de la base de datos |
-| DB_USER / DB_PASSWORD | preprod, prod | Credenciales | -->
+| `ASPNETCORE_ENVIRONMENT` | Local, pruebas, preprod, prod | Selecciona el perfil: `Development`, `Testing`, `Staging` o `Production` |
+| `ASPNETCORE_URLS` | Local, preprod, prod | URL y puerto de escucha del microservicio |
+| `ConnectionStrings__Postgres` | Local, pruebas, preprod, prod | Cadena completa de conexión a PostgreSQL (sobrescribe `appsettings`) |
+| `ConnectionStrings__Mongo` | Local, pruebas, preprod, prod | Cadena completa de conexión a MongoDB (sobrescribe `appsettings`) |
+| `Jwt__Key` | Local, pruebas, preprod, prod | Clave de firma de los tokens JWT |
+| `Jwt__Issuer` | Local, preprod, prod | Emisor de los tokens |
+| `Jwt__Audience` | Local, preprod, prod | Audiencia de los tokens |
+| `Jwt__ExpirationMinutes` | Local, preprod, prod | Vigencia del token en minutos |
+| `Cors__AllowedOrigins__0`, `__1`, … | Local, preprod, prod | Orígenes permitidos para los clientes web y móvil |
+
+### Variables de infraestructura (contenedores)
+
+| Variable | Entornos | Para qué |
+|----------|----------|----------|
+| `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_DB` | Local, preprod, prod | Ubicación y nombre de la base PostgreSQL |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` | Local, preprod, prod | Credenciales de PostgreSQL |
+| `MONGO_HOST` / `MONGO_PORT` / `MONGO_DB` | Local, preprod, prod | Ubicación y nombre de la base MongoDB |
+| `MONGO_USER` / `MONGO_PASSWORD` / `MONGO_AUTH_SOURCE` | Local, preprod, prod | Credenciales y base de autenticación de MongoDB |
+| `MONGO_INITDB_ROOT_USERNAME` / `MONGO_INITDB_ROOT_PASSWORD` / `MONGO_INITDB_DATABASE` | Local, preprod | Inicialización del contenedor oficial de MongoDB |
+
+### Archivos de configuración por entorno
+
+| Archivo | Entorno | Contenido |
+|---------|---------|-----------|
+| `appsettings.json` | Todos | Configuración común; las cadenas de conexión y claves quedan vacías |
+| `appsettings.Development.json` | Local | Conexiones a `localhost` con credenciales ficticias de desarrollo |
+| `appsettings.Testing.json` | Pruebas | Vacío; los Testcontainers inyectan sus propios valores |
+| `appsettings.Staging.json` | Preproducción | Vacío; los valores se inyectan desde Docker Compose o secretos |
+| `appsettings.Production.json` | Producción | Vacío; los valores se inyectan desde Kubernetes o secretos |
+| `.env.example` | Local, preprod | Nombres de variables y valores de ejemplo, sin credenciales reales |
+
+>[!Important]
+>En pruebas, `Testcontainers.PostgreSql` inyecta la conexión de PostgreSQL y MongoDB se simula o se levanta de forma aislada según el servicio. En preproducción y producción las credenciales se inyectan como variables de entorno o secretos; los archivos `appsettings` solo contienen valores vacíos o de ejemplo.
  
 ## Diferencias conocidas entre entornos
 

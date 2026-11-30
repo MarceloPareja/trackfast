@@ -28,4 +28,4 @@ La comprobación inicial cubre el arranque y la documentación de la API sin con
 
 ## Configuración por entorno
 
-Se conservan los nombres `Development`, `Testing`, `Staging` y `Production` del documento general. Los archivos y variables específicos de cada entorno serán implementados en la tarea de perfiles de Gabriel. El esqueleto incluye únicamente la configuración común `appsettings.json`, sin cadenas de conexión ni credenciales.
+Se conservan los nombres `Development`, `Testing`, `Staging` y `Production` del documento general. Los perfiles están implementados en `appsettings.Development.json`, `appsettings.Testing.json`, `appsettings.Staging.json` y `appsettings.Production.json`. La configuración común queda en `appsettings.json` sin credenciales, y los nombres de las variables se documentan en el `.env.example` de la raíz del repositorio. En preproducción y producción las cadenas de conexión y claves se inyectan como variables de entorno o secretos.
