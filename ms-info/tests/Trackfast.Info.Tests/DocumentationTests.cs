@@ -1,0 +1,71 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace ec.edu.espe.trackfast.Tests;
+
+public class DocumentationTests
+{
+    [Fact]
+    public async Task SwaggerUiIsAvailableInDevelopment()
+    {
+        using var factory = CreateFactory("Development");
+        using var client = CreateClient(factory);
+
+        using var response = await client.GetAsync("/swagger/index.html");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("swagger-ui-bundle.js", await response.Content.ReadAsStringAsync());
+
+        using var scriptResponse = await client.GetAsync("/swagger/swagger-ui-bundle.js");
+        Assert.Equal(HttpStatusCode.OK, scriptResponse.StatusCode);
+
+        using var configurationResponse = await client.GetAsync("/swagger/index.js");
+        Assert.Equal(HttpStatusCode.OK, configurationResponse.StatusCode);
+        Assert.Contains("/swagger/v1/swagger.json", await configurationResponse.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task OpenApiDocumentIdentifiesTheInfoService()
+    {
+        using var factory = CreateFactory("Development");
+        using var client = CreateClient(factory);
+
+        using var response = await client.GetAsync("/swagger/v1/swagger.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var info = document.RootElement.GetProperty("info");
+        Assert.Equal("Trackfast - Gestión de Información", info.GetProperty("title").GetString());
+        Assert.Equal("v1", info.GetProperty("version").GetString());
+    }
+
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Staging")]
+    [InlineData("Production")]
+    public async Task DocumentationIsNotExposedOutsideDevelopment(string environment)
+    {
+        using var factory = CreateFactory(environment);
+        using var client = CreateClient(factory);
+
+        using var uiResponse = await client.GetAsync("/swagger/index.html");
+        using var documentResponse = await client.GetAsync("/swagger/v1/swagger.json");
+
+        Assert.Equal(HttpStatusCode.NotFound, uiResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, documentResponse.StatusCode);
+    }
+
+    private static WebApplicationFactory<Program> CreateFactory(string environment) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseEnvironment(environment));
+
+    private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
+        factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+}
