@@ -110,4 +110,4 @@ El núcleo del sistema está compuesto por los siguientes servicios independient
 * **Microservicio de Entregas:** Gestiona la logística operativa, encargándose del flujo de trabajo de los repartidores y los paquetes que tienen asignados para su distribución.
 * **Microservicio Mapa:** Responsable del componente geoespacial. Recolecta datos de ubicación en tiempo real, permite la auditoría de rutas y se integra con APIs de mapas externas para la visualización.
 
-Los microservicios se desarrollarán en el lenguage de programación **C#**
+Los microservicios se desarrollarán en el lenguage de programación **C#** usando el framework de aplicación web .NET CORE
