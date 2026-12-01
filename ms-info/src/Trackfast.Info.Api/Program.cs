@@ -2,6 +2,7 @@ using Microsoft.OpenApi;
 using Microsoft.EntityFrameworkCore;
 using ec.edu.espe.trackfast.Data;
 using ec.edu.espe.trackfast.Repositories;
+using ec.edu.espe.trackfast.Services;
 
 namespace ec.edu.espe.trackfast;
 
@@ -24,6 +25,7 @@ public class Program
             }
         });
         builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+        builder.Services.AddScoped<IClienteService, ClienteService>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(options =>
         {
