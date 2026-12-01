@@ -11,7 +11,7 @@ namespace ec.edu.espe.trackfast.Models;
 /// </summary>
 public abstract class Persona
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; }
 
     [Required(ErrorMessage = "La cédula es obligatoria.")]
     [CedulaEcuatoriana]

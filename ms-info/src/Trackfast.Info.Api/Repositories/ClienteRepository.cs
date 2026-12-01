@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
 using ec.edu.espe.trackfast.Data;
@@ -13,8 +12,6 @@ namespace ec.edu.espe.trackfast.Repositories;
 /// </summary>
 public sealed class ClienteRepository : IClienteRepository
 {
-    private const int MaxIntentosCodigo = 10;
-
     private readonly TrackfastInfoDbContext _context;
 
     public ClienteRepository(TrackfastInfoDbContext context)
@@ -84,28 +81,6 @@ public sealed class ClienteRepository : IClienteRepository
     {
         ArgumentNullException.ThrowIfNull(cliente);
 
-        if (await ExisteCedulaAsync(cliente.Cedula, null, cancellationToken))
-        {
-            throw new ValidationException("Ya existe un cliente registrado con esa cédula.");
-        }
-
-        if (await ExisteCelularAsync(cliente.Celular, null, cancellationToken))
-        {
-            throw new ValidationException("Ya existe un cliente registrado con ese celular.");
-        }
-
-        var intentos = 0;
-        while (await ExisteCodigoAsync(cliente.CodIdentificacion, cancellationToken))
-        {
-            if (++intentos >= MaxIntentosCodigo)
-            {
-                throw new InvalidOperationException(
-                    "No fue posible generar un código de identificación único para el cliente.");
-            }
-
-            cliente.CodIdentificacion = Cliente.GenerarCodigoIdentificacion();
-        }
-
         _context.Clientes.Add(cliente);
         await _context.SaveChangesAsync(cancellationToken);
         return cliente;
@@ -127,16 +102,6 @@ public sealed class ClienteRepository : IClienteRepository
         }
 
         aplicarCambios(cliente);
-
-        if (await ExisteCedulaAsync(cliente.Cedula, id, cancellationToken))
-        {
-            throw new ValidationException("Ya existe un cliente registrado con esa cédula.");
-        }
-
-        if (await ExisteCelularAsync(cliente.Celular, id, cancellationToken))
-        {
-            throw new ValidationException("Ya existe un cliente registrado con ese celular.");
-        }
 
         await _context.SaveChangesAsync(cancellationToken);
         return cliente;

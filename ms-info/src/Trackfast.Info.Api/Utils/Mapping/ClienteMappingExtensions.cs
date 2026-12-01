@@ -10,22 +10,23 @@ namespace ec.edu.espe.trackfast.Utils.Mapping;
 public static class ClienteMappingExtensions
 {
     /// <summary>
-    /// Construye la entidad desde el DTO de creación. La validación de datos y
-    /// la generación del código de identificación las realiza <see cref="Cliente.Crear"/>.
+    /// Copia los datos del DTO. El servicio valida la entidad y genera su código.
     /// </summary>
     public static Cliente ToEntity(this CrearClienteDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        return Cliente.Crear(
-            dto.Cedula,
-            dto.Nombres,
-            dto.Apellidos,
-            dto.Correo,
-            dto.Celular,
-            dto.Direccion,
-            dto.DirLatitud,
-            dto.DirLongitud);
+        return new Cliente
+        {
+            Cedula = dto.Cedula.Trim(),
+            Nombres = dto.Nombres.Trim(),
+            Apellidos = dto.Apellidos.Trim(),
+            Correo = dto.Correo.Trim(),
+            Celular = dto.Celular.Trim(),
+            DireccionEntrega = dto.Direccion.Trim(),
+            DirLatitud = dto.DirLatitud,
+            DirLongitud = dto.DirLongitud
+        };
     }
 
     public static ClienteDto ToDto(this Cliente cliente)
@@ -66,7 +67,7 @@ public static class ClienteMappingExtensions
     }
 
     /// <summary>
-    /// Aplica los campos presentes en el DTO sobre la entidad y la revalida.
+    /// Copia únicamente los campos presentes; la validación corresponde al servicio.
     /// </summary>
     public static void AplicarPatch(this Cliente cliente, ActualizarClienteDto dto)
     {
@@ -108,6 +109,5 @@ public static class ClienteMappingExtensions
             cliente.DirLongitud = dto.DirLongitud.Value;
         }
 
-        cliente.Validar();
     }
 }

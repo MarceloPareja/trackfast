@@ -40,6 +40,16 @@ public class DocumentationTests
         var info = document.RootElement.GetProperty("info");
         Assert.Equal("Trackfast - Gestión de Información", info.GetProperty("title").GetString());
         Assert.Equal("v1", info.GetProperty("version").GetString());
+
+        var paths = document.RootElement.GetProperty("paths");
+        var clientes = paths.GetProperty("/api/informacion/clientes");
+        Assert.True(clientes.TryGetProperty("get", out _));
+        Assert.True(clientes.TryGetProperty("post", out _));
+        var cliente = paths.GetProperty("/api/informacion/clientes/{id}");
+        Assert.True(cliente.TryGetProperty("get", out _));
+        Assert.True(cliente.TryGetProperty("patch", out _));
+        Assert.True(cliente.TryGetProperty("delete", out _));
+        Assert.True(paths.GetProperty("/api/informacion/clientes/{id}/verificar").TryGetProperty("post", out _));
     }
 
     [Theory]
