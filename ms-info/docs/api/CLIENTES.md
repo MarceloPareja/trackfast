@@ -13,7 +13,7 @@ El módulo implementa el servicio y controlador de Cliente del [issue 41](https:
 | DELETE | `/{id}` | `204`: cliente eliminado; requiere un UUID. |
 | POST | `/{id}/verificar` | `200`: `{ "id": "...", "valido": true }` o `false` según el código; requiere un UUID. |
 
-La búsqueda por UUID y por cédula comparte una sola operación GET en OpenAPI, evitando dos rutas ambiguas que únicamente difieran en el nombre del parámetro. Las entradas inválidas reciben `400`; los clientes inexistentes, `404`; y los conflictos de unicidad o integridad, `409`. Los errores esperados del módulo tienen formato `application/problem+json`.
+La búsqueda por UUID y por cédula comparte una sola operación GET en OpenAPI, evitando dos rutas ambiguas que únicamente difieran en el nombre del parámetro. Las entradas inválidas reciben `400`; los clientes inexistentes, `404`; y los conflictos de unicidad o integridad, `409`. Los errores esperados del módulo tienen formato `application/problem+json` e incluyen el campo `codigo`: `solicitud.invalida`, `cliente.no_encontrado`, `cliente.cedula_duplicada`, `cliente.celular_duplicado` o `cliente.codigo_duplicado`.
 
 ## Entrada y salida
 
@@ -41,7 +41,8 @@ PATCH acepta al menos un campo entre `nombres`, `apellidos`, `correo`, `celular`
 - Los modelos contienen únicamente propiedades y atributos de validación y mapeo.
 - `ClienteService` valida los datos, impide repetir cédula y celular, genera el UUID y el código, comprueba la unicidad del código y aplica las actualizaciones. Los celulares internacionales `+5939XXXXXXXX` se normalizan a `09XXXXXXXX`; ambos formatos se consideran el mismo número al buscar duplicados.
 - `ClienteRepository` ejecuta consultas y confirma escrituras con `SaveChangesAsync`; los índices únicos de PostgreSQL protegen los datos frente a solicitudes concurrentes. Cada operación de escritura usa una sola confirmación de EF Core.
-- `ClientesController` valida la entrada HTTP, invoca el servicio y construye las respuestas. Un filtro acotado a este controlador traduce `ClienteNoEncontradoException`, `ReglaNegocioException` y `ValidationException` a `404`, `409` y `400`, respectivamente. Este filtro establece el contrato del servicio y permite probar el aporte de Mateo; el manejador global de errores y los datos de ejemplo de la aplicación siguen correspondiendo a la tarea de Gabriel.
+- `ClientesController` valida la entrada HTTP, invoca el servicio y construye las respuestas. Un filtro global traduce las excepciones controladas de Trackfast a `ProblemDetails` con el estado, el título y el código de negocio correspondientes. Los errores de modelo de `[ApiController]` también devuelven `codigo = solicitud.invalida`.
+- El perfil `Testing` carga automáticamente los datos de `seed_postgres.sql` cuando `SeedTestingData=true`; las pruebas de integración lo desactivan y controlan su propio esquema.
 
 Se reutiliza la validación geográfica existente del módulo: comprueba el rango definido en `UbicacionEcuadorAttribute`. No realiza una comprobación contra el polígono exacto del país. El módulo no asigna paquetes ni registra entregas.
 

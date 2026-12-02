@@ -24,11 +24,10 @@ local. Los entornos de pruebas, preproducción y producción se detallan en
 
 - SDK de .NET `10.0.302`, fijado en [`global.json`](global.json). El runtime por
   sí solo no permite compilar.
-- PostgreSQL local para los datos transaccionales. En desarrollo se espera en
-  `localhost:5432`, base `trackfast`.
+- PostgreSQL local o dockerizado para los datos transaccionales. En desarrollo
+  se espera en `localhost:5432`, base `trackfast`.
 - Docker, únicamente cuando se ejecuten las pruebas de persistencia con
   `Testcontainers.PostgreSql`.
-- Opcional: un cliente HTTP o el navegador para probar la API.
 
 La preparación detallada de la máquina y las herramientas se encuentra en
 [ENTORNOS.md](docs/proceso/ENTORNOS.md).
@@ -52,26 +51,62 @@ La API queda disponible en `http://localhost:5080`.
 Swagger se habilita únicamente en el entorno `Development`. En `Testing`,
 `Staging` y `Production` la documentación no se expone.
 
+### Configuración de PostgreSQL
+
+La conexión se resuelve en este orden:
+
+1. `ConnectionStrings:Postgres`.
+2. Variables `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`,
+   `POSTGRES_PASSWORD` y `POSTGRES_SSL_MODE`.
+3. Sección `Postgres` del perfil activo.
+
+Los perfiles `Staging` y `Production` apuntan al host `postgres`, nombre previsto
+del servicio en Docker Compose. La contraseña no se versiona: se inyecta con
+`POSTGRES_PASSWORD` o con la cadena completa en `ConnectionStrings__Postgres`.
+
+### Datos de prueba en Testing
+
+`appsettings.Testing.json` tiene `"SeedTestingData": true`. Al iniciar en
+`Testing`, el microservicio ejecuta el script
+[`seed_postgres.sql`](docs/datos_prueba/seed_postgres.sql) embebido y recrea
+todas las tablas con los datos de prueba:
+
+- 11 clientes: los 8 de volumen y los 3 definidos en `DECISIONES.md`.
+- Roles, permisos, cuentas, repartidores, paquetes, recorridos, entregas,
+  estados e incidencias.
+
+El script es destructivo y **solo se ejecuta en `Testing`**. En `Development`,
+`Staging` y `Production` el esquema debe crearse con migraciones o una carga
+controlada. Para desactivarlo, establece `SeedTestingData=false`.
 
 ## Módulos
 
-### Cliente (en construcción)
+### Cliente
 
 El módulo cuenta con el modelo de dominio, los DTO de entrada y salida, las
-validaciones de cédula, celular y ubicación, el repositorio y el mapeo a la tabla
-`clientes`. El controlador que expone la API todavía no está implementado, por lo
-que las siguientes rutas son las previstas y aún no responden:
+validaciones de cédula, celular y ubicación, el repositorio, el servicio y el
+controlador. Rutas disponibles:
 
 | Método | Ruta | Operación |
 | --- | --- | --- |
-| GET | `/api/clientes` | Listar clientes |
-| GET | `/api/clientes/{id}` | Consultar un cliente |
-| POST | `/api/clientes` | Registrar un cliente |
-| PUT | `/api/clientes/{id}` | Actualizar un cliente |
-| PATCH | `/api/clientes/{id}/baja` | Dar de baja lógica a un cliente |
-| POST | `/api/clientes/{id}/verificar-codigo` | Verificar el código de identidad (CU15) |
+| GET | `/api/informacion/clientes` | Listar clientes |
+| GET | `/api/informacion/clientes/{id}` | Consultar un cliente por id |
+| GET | `/api/informacion/clientes/{cedula}` | Consultar un cliente por cédula |
+| POST | `/api/informacion/clientes` | Registrar un cliente |
+| PATCH | `/api/informacion/clientes/{id}` | Actualizar un cliente |
+| DELETE | `/api/informacion/clientes/{id}` | Eliminar un cliente |
+| POST | `/api/informacion/clientes/{id}/verificar` | Verificar el código de identidad (CU15) |
 
-Las rutas definitivas se documentarán en Swagger al implementar el controlador.
+Los errores controlados se devuelven como `application/problem+json` con el
+campo `codigo`:
+
+| Estado | Código | Causa |
+| --- | --- | --- |
+| 400 | `solicitud.invalida` | Datos o formato inválido |
+| 404 | `cliente.no_encontrado` | Cliente inexistente |
+| 409 | `cliente.cedula_duplicada` | Cédula registrada |
+| 409 | `cliente.celular_duplicado` | Celular registrado |
+| 409 | `cliente.codigo_duplicado` | Código de identificación no único |
 
 ## Entornos
 
