@@ -7,8 +7,7 @@ namespace ec.edu.espe.trackfast.Controllers;
 
 [ApiController]
 [Route("api/informacion/clientes")]
-[ClienteExceptionFilter]
-[ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 public sealed class ClientesController(IClienteService service) : ControllerBase

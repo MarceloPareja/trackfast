@@ -31,7 +31,7 @@ public sealed class ClienteService(IClienteRepository repository) : IClienteServ
     {
         if (!CedulaEcuatorianaAttribute.EsCedulaValida(cedula))
         {
-            throw new ValidationException("La cédula no es una cédula ecuatoriana válida.");
+            throw new SolicitudInvalidaException("La cédula no es una cédula ecuatoriana válida.");
         }
 
         var cliente = await repository.ObtenerPorCedulaAsync(cedula.Trim(), cancellationToken)
@@ -105,7 +105,7 @@ public sealed class ClienteService(IClienteRepository repository) : IClienteServ
     {
         if (await repository.ExisteCedulaAsync(cedula, exceptoId, cancellationToken))
         {
-            throw new ReglaNegocioException("Ya existe un cliente registrado con esa cédula.");
+            throw new CedulaDuplicadaException();
         }
 
         var celularLocal = NormalizarCelular(celular);
@@ -113,7 +113,7 @@ public sealed class ClienteService(IClienteRepository repository) : IClienteServ
         if (await repository.ExisteCelularAsync(celularLocal, exceptoId, cancellationToken)
             || await repository.ExisteCelularAsync(celularInternacional, exceptoId, cancellationToken))
         {
-            throw new ReglaNegocioException("Ya existe un cliente registrado con ese celular.");
+            throw new CelularDuplicadoException();
         }
     }
 
@@ -129,7 +129,7 @@ public sealed class ClienteService(IClienteRepository repository) : IClienteServ
             cliente.CodIdentificacion = GenerarCodigoIdentificacion();
         }
 
-        throw new ReglaNegocioException("No fue posible generar un código de identificación único. Intente nuevamente.");
+        throw new CodigoIdentificacionDuplicadoException();
     }
 
     // Cada escritura del repositorio confirma una sola unidad mediante SaveChangesAsync.
@@ -141,21 +141,58 @@ public sealed class ClienteService(IClienteRepository repository) : IClienteServ
             return await operacion();
         }
         catch (DbUpdateException exception) when (
-            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgres)
         {
-            throw new ReglaNegocioException("La cédula, el celular o el código de identificación ya están registrados.", exception);
+            throw ClasificarConflictoUnico(postgres, exception);
         }
         catch (DbUpdateException exception) when (
             exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {
-            throw new ReglaNegocioException("El cliente tiene registros relacionados que impiden esta operación.", exception);
+            throw new ReglaNegocioException(
+                "El cliente tiene registros relacionados que impiden esta operación.", exception);
         }
+    }
+
+    private static ReglaNegocioException ClasificarConflictoUnico(
+        PostgresException postgres, Exception causa)
+    {
+        var referencia = $"{postgres.ConstraintName} {postgres.ColumnName}";
+
+        if (referencia.Contains("cedula", StringComparison.OrdinalIgnoreCase))
+        {
+            return new CedulaDuplicadaException(causa);
+        }
+
+        if (referencia.Contains("celular", StringComparison.OrdinalIgnoreCase))
+        {
+            return new CelularDuplicadoException(causa);
+        }
+
+        if (referencia.Contains("cod_identificacion", StringComparison.OrdinalIgnoreCase)
+            || referencia.Contains("codigo", StringComparison.OrdinalIgnoreCase))
+        {
+            return new CodigoIdentificacionDuplicadoException(causa);
+        }
+
+        return new ReglaNegocioException(
+            "Ya existe un registro con los mismos datos únicos.", causa);
     }
 
     private static void ValidarEntrada(object dto)
     {
-        ArgumentNullException.ThrowIfNull(dto);
-        Validator.ValidateObject(dto, new ValidationContext(dto), validateAllProperties: true);
+        if (dto is null)
+        {
+            throw new SolicitudInvalidaException("Los datos de la solicitud son obligatorios.");
+        }
+
+        try
+        {
+            Validator.ValidateObject(dto, new ValidationContext(dto), validateAllProperties: true);
+        }
+        catch (ValidationException exception)
+        {
+            throw new SolicitudInvalidaException(exception.Message, exception);
+        }
     }
 
     private static string GenerarCodigoIdentificacion() =>

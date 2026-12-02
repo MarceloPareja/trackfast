@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -29,6 +30,11 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
+            builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["SeedTestingData"] = "false"
+                }));
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<TrackfastInfoDbContext>>();
@@ -91,7 +97,7 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         using var eliminado = await _client.DeleteAsync($"{Ruta}/{creado.Id}");
         Assert.Equal(HttpStatusCode.NoContent, eliminado.StatusCode);
         using var inexistente = await _client.GetAsync($"{Ruta}/{creado.Id}");
-        await ComprobarProblemaAsync(inexistente, HttpStatusCode.NotFound);
+        await ComprobarProblemaAsync(inexistente, HttpStatusCode.NotFound, "cliente.no_encontrado");
         Assert.Empty((await _client.GetFromJsonAsync<ClienteDto[]>(Ruta))!);
     }
 
@@ -111,7 +117,10 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         }
 
         using var respuesta = await _client.PostAsJsonAsync(Ruta, duplicado);
-        await ComprobarProblemaAsync(respuesta, HttpStatusCode.Conflict);
+        var codigoEsperado = campo == "cedula"
+            ? "cliente.cedula_duplicada"
+            : "cliente.celular_duplicado";
+        await ComprobarProblemaAsync(respuesta, HttpStatusCode.Conflict, codigoEsperado);
         Assert.Single((await _client.GetFromJsonAsync<ClienteDto[]>(Ruta))!);
     }
 
@@ -134,7 +143,7 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         }
 
         using var respuesta = await _client.PostAsJsonAsync(Ruta, solicitud);
-        await ComprobarProblemaAsync(respuesta, HttpStatusCode.BadRequest);
+        await ComprobarProblemaAsync(respuesta, HttpStatusCode.BadRequest, "solicitud.invalida");
         Assert.Empty((await _client.GetFromJsonAsync<ClienteDto[]>(Ruta))!);
     }
 
@@ -148,7 +157,7 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         var creado = await CrearAsync();
         using var respuesta = await _client.PatchAsync($"{Ruta}/{creado.Id}",
             new StringContent(cuerpo, Encoding.UTF8, "application/json"));
-        await ComprobarProblemaAsync(respuesta, HttpStatusCode.BadRequest);
+        await ComprobarProblemaAsync(respuesta, HttpStatusCode.BadRequest, "solicitud.invalida");
         var conservado = await _client.GetFromJsonAsync<ClienteDto>($"{Ruta}/{creado.Id}");
         Assert.Equal(creado.Nombres, conservado!.Nombres);
         Assert.Equal(creado.DirLatitud, conservado.DirLatitud);
@@ -161,7 +170,7 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         var segundo = await CrearAsync(SolicitudValida("0918765439", "0987654321"));
 
         using var duplicado = await _client.PatchAsJsonAsync($"{Ruta}/{segundo.Id}", new { celular = primero.Celular });
-        await ComprobarProblemaAsync(duplicado, HttpStatusCode.Conflict);
+        await ComprobarProblemaAsync(duplicado, HttpStatusCode.Conflict, "cliente.celular_duplicado");
 
         using var propio = await _client.PatchAsJsonAsync($"{Ruta}/{primero.Id}", new { celular = "+593991234567" });
         Assert.Equal(HttpStatusCode.OK, propio.StatusCode);
@@ -186,16 +195,16 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
             "eliminar" => await _client.DeleteAsync(ruta),
             _ => await _client.PostAsJsonAsync(ruta + "/verificar", new { codigo = "ABCDEFGHIJKL" })
         };
-        await ComprobarProblemaAsync(respuesta, HttpStatusCode.NotFound);
+        await ComprobarProblemaAsync(respuesta, HttpStatusCode.NotFound, "cliente.no_encontrado");
     }
 
     [Fact]
     public async Task ConsultarPorCedulaDistingueInexistenteDeInvalida()
     {
         using var inexistente = await _client.GetAsync($"{Ruta}/0923456784");
-        await ComprobarProblemaAsync(inexistente, HttpStatusCode.NotFound);
+        await ComprobarProblemaAsync(inexistente, HttpStatusCode.NotFound, "cliente.no_encontrado");
         using var invalida = await _client.GetAsync($"{Ruta}/0000000000");
-        await ComprobarProblemaAsync(invalida, HttpStatusCode.BadRequest);
+        await ComprobarProblemaAsync(invalida, HttpStatusCode.BadRequest, "solicitud.invalida");
     }
 
     [Fact]
@@ -208,7 +217,7 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         Assert.False((await respuesta.Content.ReadFromJsonAsync<ResultadoVerificacionDto>())!.Valido);
 
         using var invalido = await _client.PostAsJsonAsync($"{Ruta}/{creado.Id}/verificar", new { codigo = "corto" });
-        await ComprobarProblemaAsync(invalido, HttpStatusCode.BadRequest);
+        await ComprobarProblemaAsync(invalido, HttpStatusCode.BadRequest, "solicitud.invalida");
     }
 
     [Fact]
@@ -236,13 +245,13 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         using var scope = _factory.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IClienteService>();
         var primero = await service.CrearAsync(SolicitudValida());
-        var conflicto = await Assert.ThrowsAsync<ReglaNegocioException>(() => service.CrearAsync(SolicitudValida()));
+        var conflicto = await Assert.ThrowsAsync<CedulaDuplicadaException>(() => service.CrearAsync(SolicitudValida()));
         Assert.Contains("cédula", conflicto.Message);
         Assert.Equal(primero.Id, Assert.Single(await service.ObtenerTodosAsync()).Id);
 
         var invalido = SolicitudValida("0918765439", "0987654321");
         invalido.DirLatitud = 40;
-        await Assert.ThrowsAsync<ValidationException>(() => service.CrearAsync(invalido));
+        await Assert.ThrowsAsync<SolicitudInvalidaException>(() => service.CrearAsync(invalido));
         await Assert.ThrowsAsync<ClienteNoEncontradoException>(() => service.ObtenerPorIdAsync(Guid.NewGuid()));
     }
 
@@ -265,12 +274,19 @@ public sealed class ClienteApiTests(ClienteApiFixture database) : IAsyncLifetime
         DirLongitud = -79.8923m
     };
 
-    private static async Task ComprobarProblemaAsync(HttpResponseMessage respuesta, HttpStatusCode esperado)
+    private static async Task ComprobarProblemaAsync(
+        HttpResponseMessage respuesta,
+        HttpStatusCode esperado,
+        string? codigoEsperado = null)
     {
         Assert.Equal(esperado, respuesta.StatusCode);
         Assert.Equal("application/problem+json", respuesta.Content.Headers.ContentType?.MediaType);
         using var problema = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
         Assert.Equal((int)esperado, problema.RootElement.GetProperty("status").GetInt32());
         Assert.False(string.IsNullOrWhiteSpace(problema.RootElement.GetProperty("title").GetString()));
+        if (codigoEsperado is not null)
+        {
+            Assert.Equal(codigoEsperado, problema.RootElement.GetProperty("codigo").GetString());
+        }
     }
 }
