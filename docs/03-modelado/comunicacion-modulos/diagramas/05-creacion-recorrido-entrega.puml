@@ -1,0 +1,37 @@
+@startuml 05-creacion-recorrido-entrega
+title E05 - Creación de recorrido y entrega
+autonumber
+
+actor "Supervisor" as S
+participant "App Web" as WEB
+participant "API Gateway" as GW
+participant "ms-entregas" as ENT
+database "PostgreSQL entregas" as DB
+
+S -> WEB: Crea un recorrido diario
+WEB -> GW: POST /api/entregas/recorridos + JWT
+GW -> ENT: YARP reenvía la petición
+ENT -> DB: INSERT recorrido
+DB --> ENT: OK
+ENT --> GW: 201 Created + Location
+GW --> WEB: 201 Created
+
+S -> WEB: Asigna paquete y cliente
+WEB -> GW: POST /api/entregas + JWT
+GW -> ENT: YARP reenvía la petición
+ENT -> DB: Verifica que el recorrido exista
+
+alt Recorrido inexistente
+    ENT --> GW: 404 recorrido.no_encontrado
+    GW --> WEB: 404 problem+json
+else Recorrido válido
+    ENT -> ENT: Genera codigoConfirmacion de 12 caracteres
+    ENT -> DB: INSERT entrega + estado_entrega + estado_paquete
+    DB --> ENT: OK
+    ENT --> GW: 201 Created EntregaDto
+    GW --> WEB: 201 Created
+    WEB --> S: Entrega asignada
+end
+
+note over ENT, DB: Los UUID de cliente y paquete son referencias lógicas.\nNo se consulta ms-info en este flujo.
+@enduml

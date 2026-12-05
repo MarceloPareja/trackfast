@@ -1,0 +1,36 @@
+@startuml 03-solicitud-autenticada
+title E03 - Solicitud autenticada a través del gateway
+autonumber
+
+actor "Usuario" as U
+participant "App Web / Móvil" as APP
+participant "API Gateway" as GW
+participant "Microservicio destino" as MS
+database "PostgreSQL del servicio" as DB
+
+U -> APP: Ejecuta una operación
+APP -> GW: Petición + Bearer + X-Correlation-Id
+GW -> GW: CorrelationIdMiddleware
+GW -> GW: Límite de tasa: 200 req/min
+
+alt Token inválido o ausente
+    GW --> APP: 401 autenticacion.token_invalido
+else Token válido
+    GW -> GW: Valida firma, emisor, audiencia y expiración
+
+    alt Rol insuficiente
+        GW --> APP: 403 autenticacion.permiso_denegado
+    else Autorizado
+        GW -> MS: YARP reenvía Authorization y correlación
+        MS -> MS: Vuelve a validar el JWT localmente
+        MS -> DB: Consulta o escribe
+        DB --> MS: Resultado
+        MS --> GW: 200 JSON
+        GW --> APP: 200 JSON + X-Correlation-Id
+        APP --> U: Resultado
+    end
+end
+
+note over GW: Límite de tasa: 200 solicitudes por minuto y cola de 20.
+note over MS: Defensa en profundidad: el servicio no confía solo en el gateway.
+@enduml

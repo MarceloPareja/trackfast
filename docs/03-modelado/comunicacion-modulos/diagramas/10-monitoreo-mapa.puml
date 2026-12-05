@@ -1,0 +1,44 @@
+@startuml 10-monitoreo-mapa
+title E10 - Monitoreo en tiempo real (propuesto)
+autonumber
+
+actor "Repartidor" as R
+actor "Cliente" as C
+participant "App Móvil" as MOVIL
+participant "App Web" as WEB
+participant "API Gateway" as GW
+participant "ms-mapa (propuesto)" as MAPA
+database "MongoDB" as MONGO
+participant "OSRM / OSM" as OSRM
+
+R -> MOVIL: Captura posiciones GPS
+MOVIL -> GW: POST /api/mapa/posiciones + JWT
+GW -> MAPA: YARP reenvía la petición
+MAPA -> MONGO: INSERT posiciones (BSON)
+MONGO --> MAPA: OK
+
+opt Cálculo de ruta
+    MAPA -> OSRM: HTTPS/JSON GET /route
+    OSRM --> MAPA: Ruta + ETA
+    MAPA -> MONGO: Guarda ruta calculada
+end
+
+MAPA --> GW: 202 Accepted
+GW --> MOVIL: 202 Accepted
+
+C -> WEB: Abre el seguimiento del paquete
+WEB -> GW: GET /api/mapa/entregas/{id}/recorrido + JWT
+GW -> MAPA: YARP reenvía la petición
+MAPA -> MONGO: Consulta posiciones y ruta
+MONGO --> MAPA: Traza
+MAPA --> GW: 200 GeoJSON
+GW --> WEB: 200 GeoJSON
+WEB --> C: Dibuja el recorrido
+
+opt Actualización en vivo
+    MAPA --> GW: SSE / WebSocket
+    GW --> WEB: Posiciones en tiempo real
+end
+
+note over MAPA: Módulo propuesto.\nNo existe código en el repositorio actual.
+@enduml

@@ -1,0 +1,40 @@
+@startuml 02-renovacion-cierre-sesion
+title E02 - Renovación y cierre de sesión
+autonumber
+
+actor "Usuario" as U
+participant "App Web / Móvil" as WEB
+participant "API Gateway" as GW
+participant "ms-auth" as AUTH
+database "PostgreSQL auth" as DB
+
+alt Renovar tokens
+    WEB -> GW: POST /api/autenticacion/renovar {refreshToken}
+    note over GW: Ruta anónima\nEl access token puede estar expirado
+    GW -> AUTH: YARP reenvía la petición
+    AUTH -> DB: Buscar hash del refresh token
+    DB --> AUTH: Token encontrado
+    AUTH -> AUTH: Verifica revocación y expiración
+
+    alt Refresh token vigente
+        AUTH -> DB: Revoca el anterior y guarda el nuevo hash
+        AUTH --> GW: 200 nuevo accessToken + refreshToken
+        GW --> WEB: 200 TokenDto
+        WEB --> U: Sesión renovada
+    else Refresh token inválido
+        AUTH --> GW: 401 autenticacion.refresh_invalido
+        GW --> WEB: 401 problem+json
+    end
+else Cerrar sesión
+    WEB -> GW: POST /api/autenticacion/cerrar-sesion + Bearer
+    GW -> GW: Valida JWT localmente
+    GW -> AUTH: Reenvía la petición
+    AUTH -> DB: Marca refresh token como revocado
+    DB --> AUTH: OK
+    AUTH --> GW: 204 No Content
+    GW --> WEB: 204 No Content
+    WEB --> U: Sesión cerrada
+end
+
+note over AUTH, DB: El cierre es idempotente: un token ya revocado también responde 204.
+@enduml

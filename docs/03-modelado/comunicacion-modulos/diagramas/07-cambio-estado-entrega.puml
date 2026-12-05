@@ -1,0 +1,45 @@
+@startuml 07-cambio-estado-entrega
+title E07 - Cambio de estado de la entrega
+autonumber
+
+actor "Repartidor" as R
+participant "App Móvil / Web" as APP
+participant "API Gateway" as GW
+participant "ms-entregas" as ENT
+database "PostgreSQL entregas" as DB
+
+R -> APP: Cambia el estado de la entrega
+APP -> GW: PATCH /api/entregas/{id}/estado + JWT
+GW -> ENT: YARP reenvía la petición
+ENT -> ENT: Normaliza el estado recibido
+
+alt Estado desconocido
+    ENT --> GW: 400 solicitud.invalida
+    GW --> APP: 400 problem+json
+else Estado conocido
+    ENT -> DB: SELECT entrega
+
+    alt Entrega inexistente
+        ENT --> GW: 404 entrega.no_encontrada
+        GW --> APP: 404 problem+json
+    else Entrega existe
+        ENT -> ENT: Valida la transición
+
+        alt Transición inválida
+            ENT --> GW: 409 entrega.estado_invalido
+            GW --> APP: 409 problem+json
+        else Transición válida
+            ENT -> DB: UPDATE entrega + INSERT estado_entrega
+            opt Cambia el estado del paquete
+                ENT -> DB: INSERT estado_paquete
+            end
+            DB --> ENT: OK
+            ENT --> GW: 200 EntregaDto
+            GW --> APP: 200 JSON
+            APP --> R: Estado actualizado
+        end
+    end
+end
+
+note over ENT: Estados válidos: Asignada, En progreso, Retrasada, Cancelada y Completada.
+@enduml
