@@ -1,0 +1,23 @@
+namespace ec.edu.espe.trackfast.Exceptions;
+
+public abstract class TrackfastException : Exception
+{
+    protected TrackfastException(
+        string mensaje,
+        int statusCode,
+        string titulo,
+        string codigo,
+        Exception? causa = null)
+        : base(mensaje, causa)
+    {
+        StatusCode = statusCode;
+        Titulo = titulo;
+        Codigo = codigo;
+    }
+
+    public int StatusCode { get; }
+
+    public string Titulo { get; }
+
+    public string Codigo { get; }
+}
