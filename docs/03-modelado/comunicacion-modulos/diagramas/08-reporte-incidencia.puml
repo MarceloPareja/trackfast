@@ -1,0 +1,34 @@
+@startuml 08-reporte-incidencia
+title E08 - Reporte de incidencia y retraso
+autonumber
+
+actor "Repartidor" as R
+participant "App Móvil" as APP
+participant "API Gateway" as GW
+participant "ms-entregas" as ENT
+database "PostgreSQL entregas" as DB
+
+R -> APP: Reporta una incidencia
+APP -> GW: POST /api/entregas/{id}/incidencias + JWT
+GW -> ENT: YARP reenvía la petición
+ENT -> DB: SELECT entrega
+
+alt Entrega inexistente
+    ENT --> GW: 404 entrega.no_encontrada
+    GW --> APP: 404 problem+json
+else Entrega finalizada
+    ENT --> GW: 409 entrega.estado_invalido
+    GW --> APP: 409 problem+json
+else Entrega abierta
+    ENT -> DB: INSERT incidencia
+    opt La entrega estaba En progreso
+        ENT -> DB: UPDATE a Retrasada + INSERT estado_entrega + estado_paquete
+    end
+    DB --> ENT: OK
+    ENT --> GW: 201 Created IncidenciaDto
+    GW --> APP: 201 Created
+    APP --> R: Incidencia registrada
+end
+
+note over ENT, DB: Flujo propuesto E11: publicar un evento\npara notificar al cliente sin bloquear la respuesta.
+@enduml

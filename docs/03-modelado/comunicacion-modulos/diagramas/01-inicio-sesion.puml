@@ -1,0 +1,33 @@
+@startuml 01-inicio-sesion
+title E01 - Inicio de sesión y emisión de tokens
+autonumber
+
+actor "Usuario" as U
+participant "App Web / Móvil" as WEB
+participant "API Gateway" as GW
+participant "ms-auth" as AUTH
+database "PostgreSQL auth" as DB
+
+U -> WEB: Ingresa usuario y clave
+WEB -> GW: POST /api/autenticacion/iniciar-sesion
+note over GW: Ruta anónima\nCORS + límite de tasa
+GW -> AUTH: YARP reenvía la petición
+AUTH -> DB: Buscar cuenta, rol y permisos
+DB --> AUTH: Cuenta y permisos
+AUTH -> AUTH: Verifica PBKDF2 y cuenta activa
+
+alt Credenciales válidas
+    AUTH -> DB: Actualiza último inicio de sesión
+    AUTH -> AUTH: Genera JWT (15 min) y refresh token (7 días)
+    AUTH -> DB: Guarda hash SHA-256 del refresh token
+    DB --> AUTH: OK
+    AUTH --> GW: 200 TokenDto
+    GW --> WEB: 200 accessToken + refreshToken
+    WEB --> U: Sesión iniciada
+else Credenciales inválidas
+    AUTH --> GW: 401 autenticacion.credenciales_invalidas
+    GW --> WEB: 401 problem+json
+end
+
+note over AUTH, DB: Los claims del JWT son sub, unique_name, role, permiso y jti.
+@enduml

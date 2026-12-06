@@ -1,0 +1,47 @@
+@startuml 06-consulta-contexto-entrega
+title E06 - Consulta del contexto de una entrega
+autonumber
+
+actor "Usuario" as U
+participant "App Web / Móvil" as APP
+participant "API Gateway" as GW
+participant "ms-entregas" as ENT
+database "PostgreSQL entregas" as DBE
+participant "ms-info" as INFO
+database "PostgreSQL info" as DBI
+
+U -> APP: Consulta el detalle de una entrega
+APP -> GW: GET /api/entregas/{id}/contexto + JWT
+GW -> ENT: YARP reenvía la petición
+ENT -> DBE: SELECT entrega + recorrido
+DBE --> ENT: Entrega y recorrido
+
+note over ENT, INFO: Llamada interna directa.\nNo pasa por el gateway.
+
+ENT -> INFO: GET /api/informacion/clientes/{id}\nAuthorization + X-Correlation-Id
+INFO -> DBI: SELECT cliente
+DBI --> INFO: Cliente
+INFO --> ENT: 200 ClienteResumen
+
+ENT -> INFO: GET /api/informacion/paquetes/{id}
+INFO -> DBI: SELECT paquete
+DBI --> INFO: Paquete
+INFO --> ENT: 200 / 404 PaqueteResumen
+
+ENT -> INFO: GET /api/informacion/repartidores/{id}
+INFO -> DBI: SELECT repartidor
+DBI --> INFO: Repartidor
+INFO --> ENT: 200 / 404 RepartidorResumen
+
+alt ms-info no responde
+    ENT --> GW: 503 servicio.info_no_disponible
+    GW --> APP: 503 problem+json
+else Respuesta completa
+    ENT -> ENT: Compone ContextoEntregaDto
+    ENT --> GW: 200 contexto
+    GW --> APP: 200 JSON
+    APP --> U: Muestra entrega, cliente, paquete y repartidor
+end
+
+note over ENT, INFO: Resiliencia: 2 reintentos, timeout de intento 3 s y total 10 s.
+@enduml

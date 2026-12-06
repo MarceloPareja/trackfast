@@ -1,0 +1,28 @@
+@startuml 11-notificacion-asincrona
+title E11 - Notificación asíncrona al cliente (propuesto)
+autonumber
+
+participant "ms-entregas" as ENT
+database "PostgreSQL entregas" as DB
+participant "Outbox Publisher" as OUT
+participant "RabbitMQ" as MQ
+participant "Servicio de notificaciones" as NOTI
+participant "App Web / Móvil" as CLIENTE
+
+ENT -> DB: Transacción: incidencia + estado + evento outbox
+DB --> ENT: COMMIT
+OUT -> DB: Lee eventos pendientes
+OUT -> MQ: Publica entrega.incidencia.reportada
+MQ --> NOTI: Entrega el evento
+NOTI -> NOTI: Valida idempotencia por eventId
+NOTI -> MQ: ACK
+
+alt Envío exitoso
+    NOTI --> CLIENTE: Push / SSE / WebSocket
+else Falla el envío
+    NOTI -> MQ: Reintento con backoff
+    MQ --> NOTI: Reentrega
+end
+
+note over ENT, MQ: Patrón Transactional Outbox.\nFlujo propuesto; no implementado.
+@enduml

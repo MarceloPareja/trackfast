@@ -1,0 +1,36 @@
+@startuml 04-gestion-cliente
+title E04 - Gestión de clientes
+autonumber
+
+actor "Administrador" as A
+participant "App Web" as WEB
+participant "API Gateway" as GW
+participant "ms-info" as INFO
+database "PostgreSQL info" as DB
+
+A -> WEB: Completa el formulario de cliente
+WEB -> GW: POST /api/informacion/clientes + JWT
+GW -> GW: Valida JWT
+GW -> INFO: YARP reenvía la petición
+INFO -> INFO: Valida cédula, celular y ubicación
+
+alt Datos inválidos
+    INFO --> GW: 400 solicitud.invalida
+    GW --> WEB: 400 problem+json
+else Datos válidos
+    INFO -> DB: INSERT cliente + índices únicos
+
+    alt Conflicto de unicidad
+        DB --> INFO: Violación de índice único
+        INFO --> GW: 409 cliente.cedula_duplicada / celular_duplicado
+        GW --> WEB: 409 problem+json
+    else Inserción correcta
+        DB --> INFO: Cliente persistido
+        INFO --> GW: 201 Created + Location + codVerificacion
+        GW --> WEB: 201 Created
+        WEB --> A: Cliente registrado
+    end
+end
+
+note over INFO, DB: El código de verificación solo se devuelve al crear.\nLas consultas no lo incluyen.
+@enduml

@@ -13,6 +13,18 @@ Este directorio contiene los artefactos de modelado del sistema **Trackfast** co
 | [`Casos_De_Uso.pdf`](Casos_De_Uso.pdf) | Documento PDF | Especificación formal completa de los casos de uso, flujos y pruebas. |
 | [`Diagrama_Casos_De_Uso_General.pdf`](Diagrama_Casos_De_Uso_General.pdf) | Diagrama PDF | Exportación en alta resolución del diagrama general de casos de uso. |
 | [`Diagrama_arquitectura.pdf`](Diagrama_arquitectura.pdf) | Diagrama PDF | Diagrama de arquitectura de microservicios y persistencia híbrida. |
+| [`comunicacion-modulos/`](comunicacion-modulos/README.md) | Documentación y diagramas | Flujos de interacción, escenarios, protocolos y diagramas de secuencia entre módulos. |
+
+### Comunicación entre módulos
+
+El análisis de comunicación entre las aplicaciones cliente, el API Gateway, los
+microservicios, las bases de datos y los servicios externos se encuentra en
+[`comunicacion-modulos/`](comunicacion-modulos/README.md). Incluye:
+
+- [`FLUJOS_INTERACCION.md`](comunicacion-modulos/FLUJOS_INTERACCION.md): matriz de interacción y paso a paso de 11 escenarios.
+- [`REPORTE_PROTOCOLOS_COMUNICACION.md`](comunicacion-modulos/REPORTE_PROTOCOLOS_COMUNICACION.md): protocolos y tecnologías recomendados con su justificación.
+- [`DIAGRAMAS_SECUENCIA.md`](comunicacion-modulos/DIAGRAMAS_SECUENCIA.md): diagramas de secuencia en Mermaid.
+- [`diagramas/`](comunicacion-modulos/diagramas/): equivalentes editables en PlantUML.
 
 ---
 
