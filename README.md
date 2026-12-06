@@ -49,10 +49,16 @@ trackfast/
 │       ├── historia.md
 │       ├── defecto.md
 │       └── caso_de_prueba.md
+├── gateway/                 # API Gateway con YARP (JWT, CORS, rate limiting)
+├── ms-auth/                 # Microservicio de autenticación (JWT, roles, permisos)
+├── ms-entregas/             # Microservicio de entregas (recorridos, estados, incidencias)
+├── ms-info/                 # Microservicio de información (clientes, paquetes, repartidores)
 └── docs/
     ├── 01-inicio/           # Acta, matriz, riesgos y plan de construcción
     ├── 02-requisitos/       # Requisitos, historias y backlog
     ├── 03-modelado/         # Casos de uso, diagramas editables (.drawio, .puml) y arquitectura
+    ├── 04-propuestas/       # Propuesta de arquitectura y decisiones
+    ├── 05-datos/            # Modelos de datos y documentos de persistencia (.cdm, .ldm)
     └── proceso/             # PROCESO.md y actas de retrospectiva
 ```
 
