@@ -75,7 +75,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Instalar Postman CLI fijado
-        run: npm install --global postman-cli@1.80.0
+        run: |
+          POSTMAN_INSTALL_DIR="$RUNNER_TEMP/postman-cli"
+          npm install --global --prefix "$POSTMAN_INSTALL_DIR" postman-cli@1.80.0
+          echo "$POSTMAN_INSTALL_DIR/bin" >> "$GITHUB_PATH"
+          "$POSTMAN_INSTALL_DIR/bin/postman" --version
       - name: Regresión HTTP y ambos perfiles de carga
         run: python scripts/test-stack.py --functional --load --threads 5 --loops 10 --ramp 5
       - name: Guardar métricas y dashboards sin tokens
