@@ -20,7 +20,7 @@ local. Los entornos de pruebas, preproducción y producción se detallan en
 
 ## Requisitos
 
-- SDK de .NET `11.0.100`, fijado en [`global.json`](global.json), con destino
+- SDK de .NET `10.0.x` (último feature band estable instalado), seleccionado en [`global.json`](global.json), con destino
   `net10.0`.
 - PostgreSQL local o dockerizado. En desarrollo se espera en `localhost:5432`,
   base `trackfast_auth`.
@@ -134,3 +134,15 @@ ms-auth/
 - [Contrato de la API de autenticación](docs/api/AUTENTICACION.md)
 - [Entornos del microservicio](docs/proceso/ENTORNOS.md)
 - [Modelo de datos para PowerDesigner](../../docs/05-datos/Trackfast_Modelos_Microservicios/README.md)
+
+
+## Pruebas integrales y vínculo del repartidor
+
+El JWT del repartidor incluye `codigoEmpleado`; el seed usa `EMP-1001`, coincidente
+con ms-info. El refresh token se guarda como hash, rota al renovarse y queda
+invalidado tras consumirse o cerrar sesión. Se usa xmin para impedir dos
+renovaciones simultáneas exitosas del mismo token. El access token conserva su
+validez hasta expirar; cerrar sesión revoca la renovación, no una lista distribuida
+de JWT ya emitidos.
+
+Vea [PRUEBAS_SERVICIOS.md](../docs/proceso/PRUEBAS_SERVICIOS.md).

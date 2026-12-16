@@ -12,20 +12,74 @@ namespace ec.edu.espe.trackfast.Services;
 public sealed class EntregaService(
     IEntregaRepository repository,
     IRecorridoRepository recorridos,
-    IInfoClient infoClient) : IEntregaService
+    IInfoClient infoClient,
+    IActorEntrega actor) : IEntregaService
 {
     private const string AlfabetoCodigo = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+    public async Task<SeguimientoEntregaDto> RastrearAsync(string codigo, CancellationToken cancellationToken = default)
+    {
+        if (codigo.Length != 64 || !codigo.All(char.IsAsciiHexDigit)) throw new ReferenciaNoEncontradaException("rastreo");
+        var entrega = await repository.ObtenerPorRastreoAsync(codigo, cancellationToken)
+            ?? throw new ReferenciaNoEncontradaException("rastreo");
+        var activa = entrega.Estado is EstadosEntrega.EnProgreso or EstadosEntrega.Retrasada;
+        return new SeguimientoEntregaDto
+        {
+            IdEntrega = entrega.Id, IdRecorrido = entrega.IdRecorrido, Estado = entrega.Estado, Inicio = entrega.Inicio,
+            EsSuTurno = activa,
+            PendientesDelante = activa ? 0 : entrega.Estado == EstadosEntrega.Asignada ? await repository.PendientesAntesAsync(entrega, cancellationToken) : null,
+            Incidencias = entrega.Incidencias.OrderByDescending(x => x.Reportada).Select(x => new IncidenciaPublicaDto { Tipo = x.Tipo, Reportada = x.Reportada }).ToArray()
+        };
+    }
+
+    public async Task<IReadOnlyList<EntregaDto>> ListarAsync(Guid? repartidor, string? estado, int pagina, int limite, CancellationToken cancellationToken = default)
+    {
+        if (!actor.EsAdministrador)
+        {
+            var propio = await ObtenerRepartidorActualAsync(cancellationToken);
+            if (repartidor.HasValue && repartidor.Value != propio.Id) throw new PermisoDenegadoException();
+            repartidor = propio.Id;
+        }
+        if (pagina < 1 || limite is < 1 or > 200) throw new SolicitudInvalidaException("Paginación inválida; máximo 200 registros.");
+        var normalizado = estado is null ? null : EstadoEntregaValidator.Normalizar(estado)
+            ?? throw new SolicitudInvalidaException("Estado desconocido.");
+        return (await repository.ListarAsync(repartidor, normalizado, pagina, limite, cancellationToken)).Select(x => x.ToDto()).ToArray();
+    }
+
+    public Task<ResumenEntregasDto> ResumenAsync(Guid? repartidor, CancellationToken cancellationToken = default)
+    {
+        if (!actor.EsAdministrador) throw new PermisoDenegadoException();
+        return repository.ResumenAsync(repartidor, cancellationToken);
+    }
 
     public async Task<EntregaDto> CrearAsync(
         CrearEntregaDto dto, CancellationToken cancellationToken = default)
     {
+        if (!actor.EsAdministrador) throw new PermisoDenegadoException();
         if (dto is null)
         {
             throw new SolicitudInvalidaException("Los datos de la entrega son obligatorios.");
         }
 
-        _ = await recorridos.ObtenerPorIdAsync(dto.IdRecorrido, cancellationToken)
+        var recorrido = await recorridos.ObtenerPorIdAsync(dto.IdRecorrido, cancellationToken)
             ?? throw new RecorridoNoEncontradoException(dto.IdRecorrido);
+
+        var paquete = await infoClient.ObtenerPaqueteAsync(dto.IdPaqueteRef, cancellationToken)
+            ?? throw new ReferenciaNoEncontradaException("paquete");
+        var repartidor = await infoClient.ObtenerRepartidorAsync(recorrido.IdRepartidorRef, cancellationToken)
+            ?? throw new ReferenciaNoEncontradaException("repartidor");
+        if (!repartidor.Disponible) throw new ReglaNegocioException("El repartidor no está disponible.");
+        if (dto.IdClienteRef.HasValue && dto.IdClienteRef.Value != paquete.IdClienteRef)
+            throw new SolicitudInvalidaException("El cliente no coincide con el destinatario del paquete.");
+        if (await infoClient.ObtenerClienteAsync(paquete.IdClienteRef, cancellationToken) is null)
+            throw new ReferenciaNoEncontradaException("cliente");
+
+        return await repository.ConBloqueoAsignacionAsync(recorrido.IdRepartidorRef, async () =>
+        {
+        if (await repository.ContarActivasAsync(recorrido.IdRepartidorRef, cancellationToken) >= repartidor.CapacidadMaxima)
+            throw new ReglaNegocioException("El repartidor alcanzó su capacidad máxima.");
+        if (await repository.PaqueteAsignadoAsync(dto.IdPaqueteRef, cancellationToken))
+            throw new ReglaNegocioException("El paquete ya está asignado a una entrega activa.");
 
         var ahora = DateTime.UtcNow;
         var entrega = new Entrega
@@ -33,10 +87,11 @@ public sealed class EntregaService(
             Id = Guid.NewGuid(),
             IdRecorrido = dto.IdRecorrido,
             IdPaqueteRef = dto.IdPaqueteRef,
-            IdClienteRef = dto.IdClienteRef,
+            IdClienteRef = paquete.IdClienteRef,
             Estado = EstadosEntrega.Asignada,
             Asignada = ahora,
-            CodigoConfirmacion = GenerarCodigo()
+            CodigoConfirmacion = GenerarCodigo(),
+            CodigoRastreo = Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
         };
 
         entrega.Estados.Add(new EstadoEntrega
@@ -53,6 +108,7 @@ public sealed class EntregaService(
             entrega, "Pendiente", "Pendiente", ahora), cancellationToken);
         await repository.GuardarAsync(cancellationToken);
         return entrega.ToDto();
+        }, cancellationToken);
     }
 
     public async Task<EntregaDto> ObtenerAsync(
@@ -68,6 +124,7 @@ public sealed class EntregaService(
             ? await infoClient.ObtenerClienteAsync(idCliente, cancellationToken)
             : null;
         var paquete = await infoClient.ObtenerPaqueteAsync(entrega.IdPaqueteRef, cancellationToken);
+        if (paquete is not null) paquete.Estado = EstadoEntregaValidator.MapearEstadoPaquete(entrega.Estado);
         var repartidor = entrega.Recorrido is null
             ? null
             : await infoClient.ObtenerRepartidorAsync(entrega.Recorrido.IdRepartidorRef, cancellationToken);
@@ -92,6 +149,8 @@ public sealed class EntregaService(
         var nuevo = EstadoEntregaValidator.Normalizar(dto.Estado)
             ?? throw new SolicitudInvalidaException(
                 $"Estado desconocido. Valores permitidos: {string.Join(", ", EstadosEntrega.Todos)}.");
+        if (nuevo == EstadosEntrega.Completada)
+            throw new SolicitudInvalidaException("Use la confirmación con el código QR del cliente para completar la entrega.");
 
         var entrega = await ObtenerEntidadAsync(id, cancellationToken);
         if (!EstadoEntregaValidator.EsTransicionValida(entrega.Estado, nuevo))
@@ -100,14 +159,22 @@ public sealed class EntregaService(
                 $"No se puede pasar de '{entrega.Estado}' a '{nuevo}'.");
         }
 
-        var cambioPaquete = AplicarEstado(entrega, nuevo, DateTime.UtcNow);
-        if (cambioPaquete is not null)
+        return await repository.ConBloqueoAsignacionAsync(entrega.Recorrido!.IdRepartidorRef, async () =>
         {
-            await repository.AgregarEstadoPaqueteAsync(cambioPaquete, cancellationToken);
-        }
-
-        await repository.GuardarAsync(cancellationToken);
-        return entrega.ToDto();
+            if (nuevo is EstadosEntrega.EnProgreso or EstadosEntrega.Retrasada)
+            {
+                foreach (var estadoActivo in new[] { EstadosEntrega.EnProgreso, EstadosEntrega.Retrasada })
+                {
+                    var activas = await repository.ListarAsync(entrega.Recorrido.IdRepartidorRef, estadoActivo, 1, 200, cancellationToken);
+                    if (activas.Any(x => x.Id != entrega.Id))
+                        throw new ReglaNegocioException("El repartidor ya se dirige a otro cliente. Finalice esa entrega antes de iniciar otra.");
+                }
+            }
+            var cambioPaquete = AplicarEstado(entrega, nuevo, DateTime.UtcNow);
+            if (cambioPaquete is not null) await repository.AgregarEstadoPaqueteAsync(cambioPaquete, cancellationToken);
+            await repository.GuardarAsync(cancellationToken);
+            return entrega.ToDto();
+        }, cancellationToken);
     }
 
     public async Task<IncidenciaDto> ReportarIncidenciaAsync(
@@ -152,7 +219,7 @@ public sealed class EntregaService(
     public async Task<EntregaDto> ConfirmarAsync(
         Guid id, ConfirmarEntregaDto dto, CancellationToken cancellationToken = default)
     {
-        if (dto is null || string.IsNullOrWhiteSpace(dto.Codigo))
+        if (dto is null || string.IsNullOrWhiteSpace(dto.Codigo) || dto.Codigo.Trim().Length != 12)
         {
             throw new SolicitudInvalidaException("El código de confirmación es obligatorio.");
         }
@@ -164,7 +231,8 @@ public sealed class EntregaService(
                 "Solo se puede confirmar una entrega en progreso o retrasada.");
         }
 
-        if (!string.Equals(entrega.CodigoConfirmacion, dto.Codigo.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (entrega.IdClienteRef is not Guid cliente
+            || !await infoClient.VerificarCodigoClienteAsync(cliente, dto.Codigo.Trim(), cancellationToken))
         {
             throw new CodigoConfirmacionInvalidoException();
         }
@@ -228,9 +296,22 @@ public sealed class EntregaService(
         Ocurrido = ocurrido
     };
 
-    private async Task<Entrega> ObtenerEntidadAsync(Guid id, CancellationToken cancellationToken) =>
-        await repository.ObtenerPorIdAsync(id, cancellationToken)
-        ?? throw new EntregaNoEncontradaException(id);
+    private async Task<Entrega> ObtenerEntidadAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var entrega = await repository.ObtenerPorIdAsync(id, cancellationToken) ?? throw new EntregaNoEncontradaException(id);
+        if (!actor.EsAdministrador)
+        {
+            var repartidor = await ObtenerRepartidorActualAsync(cancellationToken);
+            if (entrega.Recorrido?.IdRepartidorRef != repartidor.Id) throw new PermisoDenegadoException();
+        }
+        return entrega;
+    }
+
+    private async Task<ec.edu.espe.trackfast.DTOs.Integracion.Info.RepartidorResumenDto> ObtenerRepartidorActualAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(actor.CodigoEmpleado)) throw new PermisoDenegadoException();
+        return await infoClient.ObtenerRepartidorPorCodigoAsync(actor.CodigoEmpleado, ct) ?? throw new PermisoDenegadoException();
+    }
 
     private static string GenerarCodigo() =>
         string.Create(12, 0, (destino, _) =>

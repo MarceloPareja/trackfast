@@ -7,6 +7,7 @@ namespace ec.edu.espe.trackfast.Models;
 public sealed class RefreshToken
 {
     public Guid Id { get; set; }
+    public uint Version { get; set; }
 
     public Guid IdCuenta { get; set; }
 

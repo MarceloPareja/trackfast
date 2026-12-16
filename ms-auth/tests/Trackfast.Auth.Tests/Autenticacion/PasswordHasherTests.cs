@@ -9,24 +9,53 @@ public class PasswordHasherTests
     [Fact]
     public void HashAndVerifyRoundTrip()
     {
-        var hash = _hasher.Hash("ClaveSegura123!");
-
-        Assert.True(_hasher.Verify(hash, "ClaveSegura123!"));
-        Assert.False(_hasher.Verify(hash, "OtraClave123!"));
+        // Arrange
+        const string clave = "ClaveSegura123!";
+        var hash = _hasher.Hash(clave);
+        // Act
+        var correcta = _hasher.Verify(hash, clave);
+        var incorrecta = _hasher.Verify(hash, "OtraClave123!");
+        // Assert
+        Assert.True(correcta);
+        Assert.False(incorrecta);
     }
 
     [Fact]
     public void SamePasswordProducesDifferentHashes()
     {
-        var primero = _hasher.Hash("ClaveSegura123!");
+        // Arrange
+        const string clave = "ClaveSegura123!";
+        // Act
+        var primero = _hasher.Hash(clave);
         var segundo = _hasher.Hash("ClaveSegura123!");
 
+        // Assert
         Assert.NotEqual(primero, segundo);
     }
 
     [Fact]
     public void InvalidHashIsRejected()
     {
-        Assert.False(_hasher.Verify("formato-invalido", "ClaveSegura123!"));
+        // Arrange
+        const string hash = "formato-invalido";
+        // Act
+        var resultado = _hasher.Verify(hash, "ClaveSegura123!");
+        // Assert
+        Assert.False(resultado);
+    }
+
+    [Theory]
+    [InlineData("0.YQ==.Yg==")]
+    [InlineData("-1.YQ==.Yg==")]
+    [InlineData("120000.no-base64.no-base64")]
+    [InlineData("120000..")]
+    public void HashCorruptoNoProduceExcepcion(string hash)
+    {
+        // Arrange
+        var hasher = _hasher;
+        // Act
+        var resultado = hasher.Verify(hash, "ClaveSegura123!");
+        // Assert
+        Assert.False(resultado);
     }
 }

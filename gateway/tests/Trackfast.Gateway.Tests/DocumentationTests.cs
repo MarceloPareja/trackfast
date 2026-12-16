@@ -5,8 +5,11 @@ public class DocumentationTests
     [Fact]
     public void ReadmeDescribesTheGatewayRoutes()
     {
+        // Arrange: datos y dependencias del fixture de esta prueba.
+        // Act
         var readme = File.ReadAllText(FindRepositoryFile("gateway", "README.md"));
 
+        // Assert
         Assert.Contains("YARP", readme);
         Assert.Contains("/api/autenticacion", readme);
         Assert.Contains("/api/informacion", readme);
@@ -16,8 +19,11 @@ public class DocumentationTests
     [Fact]
     public void ApiDocumentationExists()
     {
+        // Arrange: datos y dependencias del fixture de esta prueba.
+        // Act
         var document = File.ReadAllText(FindRepositoryFile("gateway", "docs", "api", "GATEWAY.md"));
 
+        // Assert
         Assert.Contains("10069", document);
         Assert.Contains("JWT", document);
     }

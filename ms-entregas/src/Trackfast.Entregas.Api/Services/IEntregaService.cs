@@ -5,6 +5,9 @@ namespace ec.edu.espe.trackfast.Services;
 
 public interface IEntregaService
 {
+    Task<SeguimientoEntregaDto> RastrearAsync(string codigo, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<EntregaDto>> ListarAsync(Guid? repartidor, string? estado, int pagina, int limite, CancellationToken cancellationToken = default);
+    Task<ResumenEntregasDto> ResumenAsync(Guid? repartidor, CancellationToken cancellationToken = default);
     Task<EntregaDto> CrearAsync(CrearEntregaDto dto, CancellationToken cancellationToken = default);
 
     Task<EntregaDto> ObtenerAsync(Guid id, CancellationToken cancellationToken = default);

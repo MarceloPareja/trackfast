@@ -26,7 +26,7 @@ El gateway se publica en los puertos `10069` (HTTP) y `10070` (HTTPS).
 
 ## Requisitos
 
-- SDK de .NET `11.0.100`, fijado en [`global.json`](global.json), con destino
+- SDK de .NET `10.0.x` (último feature band estable instalado), seleccionado en [`global.json`](global.json), con destino
   `net10.0`.
 - Los microservicios `ms-auth`, `ms-info` y `ms-entregas` deben estar activos en
   los puertos configurados en `appsettings.Development.json`.
@@ -109,3 +109,14 @@ gateway/
 - [Contrato y ejemplos del gateway](docs/api/GATEWAY.md)
 - [Entornos del gateway](docs/proceso/ENTORNOS.md)
 - [Propuesta de arquitectura](../../docs/04-propuestas/Propuesta_Arquitectura_Sistema.md)
+
+
+## Ubicación y enlaces públicos
+
+`/api/mapa/{**catch-all}` se enruta a ms-mapa y exige JWT. Tienen prioridad las
+rutas públicas de lectura `/api/mapa/seguimiento/{codigo}` y
+`/api/entregas/rastreo/{codigo}`. Su acceso depende del código aleatorio del enlace;
+las operaciones de los servicios mantienen su propia autorización.
+
+El script de Testing usa gateway en `localhost:5084`; la configuración individual
+histórica puede usar `10069`. Vea [PRUEBAS_SERVICIOS.md](../docs/proceso/PRUEBAS_SERVICIOS.md).

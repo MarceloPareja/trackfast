@@ -70,7 +70,7 @@ public static class TestingDatabaseInitializer
                 Correo = "repartidor@trackfast.local",
                 IdRol = rolRepartidor.Id,
                 Activa = true,
-                CodigoEmpleadoRef = "EMP-001"
+                CodigoEmpleadoRef = "EMP-1001"
             });
 
         await context.SaveChangesAsync();

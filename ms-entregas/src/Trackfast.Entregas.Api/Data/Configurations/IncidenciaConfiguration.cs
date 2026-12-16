@@ -11,7 +11,7 @@ public sealed class IncidenciaConfiguration : IEntityTypeConfiguration<Incidenci
         builder.ToTable("incidencia");
         builder.HasKey(incidencia => incidencia.Id);
 
-        builder.Property(incidencia => incidencia.Id).HasColumnName("id_incidencia");
+        builder.Property(incidencia => incidencia.Id).HasColumnName("id_incidencia").ValueGeneratedNever();
         builder.Property(incidencia => incidencia.IdEntrega).HasColumnName("id_entrega");
         builder.Property(incidencia => incidencia.Tipo).HasColumnName("tipo").HasMaxLength(64).IsRequired();
         builder.Property(incidencia => incidencia.Observaciones).HasColumnName("observaciones").HasMaxLength(500);

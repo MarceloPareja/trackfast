@@ -15,7 +15,8 @@ public static class EntregaMappingExtensions
         Asignada = entrega.Asignada,
         Inicio = entrega.Inicio,
         Fin = entrega.Fin,
-        CodigoConfirmacion = entrega.CodigoConfirmacion
+        CodigoConfirmacion = entrega.CodigoConfirmacion,
+        CodigoRastreo = entrega.CodigoRastreo
     };
 
     public static IncidenciaDto ToDto(this Incidencia incidencia) => new()

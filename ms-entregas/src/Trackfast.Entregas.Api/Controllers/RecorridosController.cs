@@ -8,10 +8,11 @@ namespace ec.edu.espe.trackfast.Controllers;
 
 [ApiController]
 [Route("api/entregas/recorridos")]
-[Authorize]
+[Authorize(Roles = "Administrador,Supervisor,Repartidor")]
 public sealed class RecorridosController(IRecorridoService service) : ControllerBase
 {
     [HttpPost]
+    [Authorize(Roles = "Administrador,Supervisor")]
     [ProducesResponseType<RecorridoDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<RecorridoDto>> Crear(
@@ -37,6 +38,7 @@ public sealed class RecorridosController(IRecorridoService service) : Controller
         Ok(await service.ObtenerAsync(id, cancellationToken));
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Administrador,Supervisor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Eliminar(Guid id, CancellationToken cancellationToken)

@@ -1,0 +1,23 @@
+purpose:
+  stands_in_for: OSRM Route API v5.24, solo para pruebas locales.
+  unblocks: Pruebas HTTP de ms-mapa sin descargar un grafo vial ni llamar al servidor público.
+assumptions:
+  - id: contrato-ruta
+    status: supported
+    claim: OSRM acepta puntos longitud,latitud y devuelve distancia en metros, duración en segundos y GeoJSON cuando se solicita.
+    reason: El contrato oficial define esos campos. Los puntos del mock son sintéticos y no comprueban precisión vial.
+    verification: Contrato consultado y cliente real de ms-mapa ejecutado contra el mock. La colección de 95 solicitudes y 123 assertions aprobó éxito, NoRoute, error, JSON inválido y timeout; el log osrm.log confirmó las llamadas. Esto valida el cliente en esos escenarios, no rutas viales reales.
+    source: https://project-osrm.org/docs/v5.24.0/api/
+    updated_at: '2026-12-15'
+  - id: disponibilidad-real
+    status: unknown
+    claim: El motor OSRM elegido para despliegue ofrece rutas y tiempos válidos en Ecuador.
+    reason: No se ha elegido infraestructura ni cargado un grafo vial. La simulación no establece esta garantía.
+    verification: Pendiente de validar con el servidor y dataset reales antes de desplegar.
+    source: postman/mocks/osrm/default.js
+    updated_at: '2026-12-15'
+fingerprints:
+  - id: implementacion-local
+    date: '2026-12-15'
+    commit: sin-commit
+    cli: Postman CLI local; búsqueda de mocks del proveedor omitida sin sesión autenticada.

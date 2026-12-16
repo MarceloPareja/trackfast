@@ -1,0 +1,7 @@
+simulation: trackfast-osrm
+routing: path
+mocks:
+  - name: osrm
+    routeKey: osrm
+    origin: osrm.test
+    path: postman/mocks/osrm

@@ -36,6 +36,8 @@ public sealed class TokenJwtGenerator(IOptions<JwtOptions> options) : ITokenJwtG
         };
 
         claims.AddRange(permisos.Select(permiso => new Claim("permiso", permiso)));
+        if (!string.IsNullOrWhiteSpace(cuenta.CodigoEmpleadoRef))
+            claims.Add(new Claim("codigoEmpleado", cuenta.CodigoEmpleadoRef));
 
         var credenciales = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key)),

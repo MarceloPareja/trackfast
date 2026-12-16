@@ -10,6 +10,7 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
     {
         builder.ToTable("refresh_token");
         builder.HasKey(token => token.Id);
+        builder.Property(token => token.Version).IsRowVersion();
 
         builder.Property(token => token.Id).HasColumnName("id_token");
         builder.Property(token => token.IdCuenta).HasColumnName("id_cuenta");

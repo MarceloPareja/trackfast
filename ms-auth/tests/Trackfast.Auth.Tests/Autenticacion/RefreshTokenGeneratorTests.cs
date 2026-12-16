@@ -9,9 +9,13 @@ public class RefreshTokenGeneratorTests
     [Fact]
     public void GeneratedTokensAreUniqueAndVerifiable()
     {
-        var primero = _generator.Generar();
+        // Arrange
+        var generator = _generator;
+        // Act
+        var primero = generator.Generar();
         var segundo = _generator.Generar();
 
+        // Assert
         Assert.NotEqual(primero, segundo);
         Assert.Equal(_generator.Hash(primero), _generator.Hash(primero));
         Assert.NotEqual(_generator.Hash(primero), _generator.Hash(segundo));

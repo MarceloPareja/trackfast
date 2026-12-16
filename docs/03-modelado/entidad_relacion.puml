@@ -1,0 +1,234 @@
+@startuml Trackfast_Entidad_Relacion
+' Propuesta lógica basada en RF1-RF9, HU1-HU12, RN1-RN3 y CU05/07/08/11.
+' Criterios, restricciones y trazabilidad: entidad_relacion.md.
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam packageStyle rectangle
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+skinparam nodesep 55
+skinparam ranksep 70
+skinparam entity {
+  BackgroundColor #F1F7FC
+  BorderColor #28577A
+}
+skinparam ArrowColor #526678
+skinparam noteBackgroundColor #FFF9E6
+skinparam noteBorderColor #C6A34A
+
+title Trackfast - Diagrama entidad-relación propuesto\nModelo lógico con notación pata de cuervo
+
+package "PostgreSQL - Datos del negocio" {
+  entity "Usuario" as usuario {
+    * id_usuario : UUID <<PK>>
+    --
+    * nombres : varchar(150)
+    * correo : varchar(254) <<UK>>
+    * password_hash : text
+    * rol : varchar(20)
+    * activo : boolean
+  }
+
+  entity "Repartidor" as repartidor {
+    * id_repartidor : UUID <<PK, FK>>
+    --
+    * identificacion : varchar(30) <<UK>>
+    * turno_activo : boolean
+    * capacidad_maxima : integer
+  }
+
+  entity "Cliente" as cliente {
+    * id_cliente : UUID <<PK>>
+    --
+    * nombres : varchar(150)
+    * direccion : text
+    * latitud : numeric(9,6)
+    * longitud : numeric(9,6)
+  }
+
+  entity "EstadoPaquete" as estado_paquete {
+    * id_estado_paquete : smallint <<PK>>
+    --
+    * nombre : varchar(30) <<UK>>
+    * es_terminal : boolean
+  }
+
+  entity "Paquete" as paquete {
+    * id_paquete : UUID <<PK>>
+    --
+    * id_cliente_destinatario : UUID <<FK>>
+    * id_estado_paquete : smallint <<FK>>
+    * descripcion : text
+    * direccion_destino : text
+    * latitud_destino : numeric(9,6)
+    * longitud_destino : numeric(9,6)
+    * fecha_registro : timestamptz
+  }
+
+  entity "Recorrido" as recorrido {
+    * id_recorrido : UUID <<PK>>
+    --
+    * id_repartidor : UUID <<FK>>
+    * fecha_programada : date
+    * estado : varchar(20)
+    fecha_inicio : timestamptz
+    fecha_fin : timestamptz
+  }
+
+  entity "EstadoEntrega" as estado_entrega {
+    * id_estado_entrega : smallint <<PK>>
+    --
+    * nombre : varchar(20) <<UK>>
+  }
+
+  entity "Entrega" as entrega {
+    * id_entrega : UUID <<PK>>
+    --
+    * id_paquete : UUID <<FK, UK>>
+    * id_recorrido : UUID <<FK>>
+    * id_supervisor_asigna : UUID <<FK>>
+    * id_estado_entrega : smallint <<FK>>
+    * codigo_rastreo : varchar(64) <<UK>>
+    * orden_entrega : integer
+    * fecha_asignacion : timestamptz
+    fecha_inicio : timestamptz
+    fecha_fin : timestamptz
+  }
+
+  entity "CodigoVerificacion" as codigo_verificacion {
+    * id_entrega : UUID <<PK, FK>>
+    --
+    * codigo_hash : text <<UK>>
+    * fecha_generacion : timestamptz
+    fecha_comunicacion : timestamptz
+    fecha_uso : timestamptz
+  }
+
+  entity "ConfirmacionEntrega" as confirmacion {
+    * id_entrega : UUID <<PK, FK>>
+    --
+    * id_repartidor_valida : UUID <<FK>>
+    * metodo : varchar(10)
+    * fecha_confirmacion : timestamptz
+  }
+
+  entity "HistorialEstadoPaquete" as historial_paquete {
+    * id_historial_paquete : UUID <<PK>>
+    --
+    * id_paquete : UUID <<FK>>
+    * id_estado_paquete : smallint <<FK>>
+    id_usuario_actor : UUID <<FK>>
+    * fecha_evento : timestamptz
+    * fecha_sincronizacion : timestamptz
+    nota : text
+  }
+
+  entity "HistorialEstadoEntrega" as historial_entrega {
+    * id_historial_entrega : UUID <<PK>>
+    --
+    * id_entrega : UUID <<FK>>
+    * id_estado_entrega : smallint <<FK>>
+    id_usuario_actor : UUID <<FK>>
+    * fecha_evento : timestamptz
+    * fecha_sincronizacion : timestamptz
+    nota : text
+  }
+
+  entity "Incidencia" as incidencia {
+    * id_incidencia : UUID <<PK>>
+    --
+    * id_entrega : UUID <<FK>>
+    * id_repartidor_reporta : UUID <<FK>>
+    * tipo : varchar(40)
+    * descripcion : text
+    * fecha_evento : timestamptz
+    * fecha_sincronizacion : timestamptz
+  }
+
+  entity "Notificacion" as notificacion {
+    * id_notificacion : UUID <<PK>>
+    --
+    * id_entrega : UUID <<FK>>
+    id_incidencia : UUID <<FK>>
+    id_usuario_destinatario : UUID <<FK>>
+    id_cliente_destinatario : UUID <<FK>>
+    * tipo : varchar(30)
+    * mensaje : text
+    * fecha_creacion : timestamptz
+    fecha_lectura : timestamptz
+  }
+
+  usuario ||--o| repartidor : tiene perfil
+  cliente ||--o{ paquete : recibe
+  estado_paquete ||--o{ paquete : clasifica
+  repartidor ||--o{ recorrido : realiza
+  recorrido ||--o{ entrega : organiza
+  paquete ||--o| entrega : tiene asignación
+  usuario ||--o{ entrega : asigna como supervisor
+  estado_entrega ||--o{ entrega : clasifica
+  entrega ||--|| codigo_verificacion : tiene
+  codigo_verificacion ||--o| confirmacion : valida
+  repartidor ||--o{ confirmacion : confirma
+  paquete ||--|{ historial_paquete : registra
+  estado_paquete ||--o{ historial_paquete : identifica estado
+  usuario |o--o{ historial_paquete : registra actor
+  entrega ||--|{ historial_entrega : registra
+  estado_entrega ||--o{ historial_entrega : identifica estado
+  usuario |o--o{ historial_entrega : registra actor
+  entrega ||--o{ incidencia : presenta
+  repartidor ||--o{ incidencia : reporta
+  entrega ||--o{ notificacion : origina
+  incidencia |o--o{ notificacion : motiva
+  usuario |o--o{ notificacion : recibe
+  cliente |o--o{ notificacion : recibe
+}
+
+package "MongoDB - Telemetría (complemento documental)" {
+  entity "UbicacionGPS" as ubicacion <<colección>> #EAF6ED {
+    * _id : UUID <<ID>>
+    --
+    * id_repartidor : UUID <<REF>>
+    id_recorrido : UUID <<REF>>
+    * latitud : double
+    * longitud : double
+    precision_metros : double
+    * fecha_captura : datetime
+    * fecha_recepcion : datetime
+  }
+}
+
+repartidor ||..o{ ubicacion : referencia lógica
+recorrido |o..o{ ubicacion : referencia lógica
+
+note right of usuario
+  rol: SUPERVISOR o REPARTIDOR.
+  Solo REPARTIDOR tiene ese perfil.
+  Cliente consulta por código de rastreo;
+  RF9 no exige una cuenta para él.
+end note
+
+note bottom of entrega
+  UNIQUE (id_recorrido, orden_entrega).
+  Máximo una entrega EN_PROGRESO
+  por repartidor; solo esa habilita
+  el rastreo del cliente (RN1).
+end note
+
+note bottom of notificacion
+  Destinatario exclusivo (XOR):
+  usuario o cliente, nunca ambos.
+end note
+
+legend bottom
+  Convenciones
+  * atributo: obligatorio (NOT NULL).
+  PK / FK / UK: clave primaria / foránea / única.
+  REF y línea discontinua: referencia entre motores, sin FK física.
+  Cardinalidad ||: exactamente uno; o|: cero o uno.
+  Cardinalidad o{: cero o muchos; |{: uno o muchos.
+  Modelo propuesto: no existe un esquema implementado en el repositorio.
+  Las reglas que exceden las cardinalidades se detallan en entidad_relacion.md.
+endlegend
+@enduml

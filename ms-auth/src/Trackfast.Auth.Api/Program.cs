@@ -137,7 +137,7 @@ public class Program
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
-        app.MapHealthChecks("/health");
+        app.MapGet("/health", () => Results.Ok(new { estado = "activo" }));
         await app.RunAsync();
     }
 }

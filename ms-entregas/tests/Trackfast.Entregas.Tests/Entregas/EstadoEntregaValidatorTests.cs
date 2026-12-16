@@ -15,7 +15,12 @@ public class EstadoEntregaValidatorTests
     [InlineData("Cancelada", "Completada", false)]
     public void ValidaLasTransicionesPermitidas(string actual, string nuevo, bool esperado)
     {
-        Assert.Equal(esperado, EstadoEntregaValidator.EsTransicionValida(actual, nuevo));
+        // Arrange: estados definidos por la historia de usuario.
+        var estadoActual = actual;
+        // Act
+        var resultado = EstadoEntregaValidator.EsTransicionValida(estadoActual, nuevo);
+        // Assert
+        Assert.Equal(esperado, resultado);
     }
 
     [Theory]
@@ -25,13 +30,23 @@ public class EstadoEntregaValidatorTests
     [InlineData("  Retrasada  ", "Retrasada")]
     public void NormalizaElEstadoIgnorandoMayusculasYEspacios(string entrada, string esperado)
     {
-        Assert.Equal(esperado, EstadoEntregaValidator.Normalizar(entrada));
+        // Arrange
+        var estado = entrada;
+        // Act
+        var resultado = EstadoEntregaValidator.Normalizar(estado);
+        // Assert
+        Assert.Equal(esperado, resultado);
     }
 
     [Fact]
     public void UnEstadoDesconocidoNoSeNormaliza()
     {
-        Assert.Null(EstadoEntregaValidator.Normalizar("Perdida"));
+        // Arrange
+        const string estado = "Perdida";
+        // Act
+        var resultado = EstadoEntregaValidator.Normalizar(estado);
+        // Assert
+        Assert.Null(resultado);
     }
 
     [Theory]
@@ -42,6 +57,11 @@ public class EstadoEntregaValidatorTests
     [InlineData("Cancelada", "Almacenado")]
     public void MapeaElEstadoDeLaEntregaAlEstadoDelPaquete(string estadoEntrega, string esperado)
     {
-        Assert.Equal(esperado, EstadoEntregaValidator.MapearEstadoPaquete(estadoEntrega));
+        // Arrange
+        var estado = estadoEntrega;
+        // Act
+        var resultado = EstadoEntregaValidator.MapearEstadoPaquete(estado);
+        // Assert
+        Assert.Equal(esperado, resultado);
     }
 }

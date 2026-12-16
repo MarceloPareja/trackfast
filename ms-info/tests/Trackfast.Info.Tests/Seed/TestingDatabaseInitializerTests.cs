@@ -37,10 +37,14 @@ public sealed class TestingDatabaseInitializerTests(Clientes.ClienteApiFixture d
     [Fact]
     public async Task CargaTodasLasTablasYSePuedeRepetir()
     {
+        // Arrange: datos y dependencias del fixture de esta prueba.
         using var factory = CrearFactory(seedTestingData: false);
         using var client = factory.CreateClient();
+        TestIdentity.Autorizar(client);
 
+        // Act
         await TestingDatabaseInitializer.InitializeAsync(factory.Services, NullLogger.Instance);
+        // Assert
         await ComprobarConteosAsync();
 
         await TestingDatabaseInitializer.InitializeAsync(factory.Services, NullLogger.Instance);
@@ -50,11 +54,15 @@ public sealed class TestingDatabaseInitializerTests(Clientes.ClienteApiFixture d
     [Fact]
     public async Task ElArranqueEnTestingEjecutaElSeedAutomaticamente()
     {
+        // Arrange: datos y dependencias del fixture de esta prueba.
         using var factory = CrearFactory(seedTestingData: true);
         using var client = factory.CreateClient();
+        TestIdentity.Autorizar(client);
 
+        // Act
         var clientes = await client.GetFromJsonAsync<ClienteDto[]>("/api/informacion/clientes");
 
+        // Assert
         Assert.NotNull(clientes);
         Assert.Equal(11, clientes!.Length);
         Assert.Contains(clientes, cliente => cliente.Cedula == "0923456784");
@@ -68,7 +76,7 @@ public sealed class TestingDatabaseInitializerTests(Clientes.ClienteApiFixture d
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["SeedTestingData"] = seedTestingData.ToString()
+                    ["SeedTestingData"] = seedTestingData.ToString(), ["Jwt:Key"] = TestIdentity.Key
                 }));
             builder.ConfigureServices(services =>
             {

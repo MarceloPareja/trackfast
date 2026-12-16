@@ -13,6 +13,7 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 {
     public void Configure(EntityTypeBuilder<Cliente> entity)
     {
+        entity.HasBaseType((Type?)null);
         entity.ToTable("clientes");
 
         entity.HasKey(e => e.Id);
