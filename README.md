@@ -2,7 +2,22 @@
 
 Trackfast es una solución que permite gestionar las entregas y envíos de paquetes de una organización de manera íntegra, al gestionar la información de clientes, paquetes, envíos, repartidores y permitir un monitoreo en vivo del recorrido y estado del paquete desde su salida de bodega hasta su llegada a manos del cliente. 
 
-## Funcionalidades
+## Ejecutar el backend y sus pruebas
+
+Los servicios implementados son `ms-auth`, `ms-info`, `ms-entregas`, `ms-mapa` y
+el gateway. Desde la raíz, con SDK .NET 10 y Docker activo:
+
+```powershell
+dotnet test Trackfast.sln
+python scripts/test-stack.py --functional --load
+```
+
+El segundo comando requiere Python, Java y Postman CLI. Levanta bases y servicios
+aislados, comprueba la colección y ejecuta carga de lectura y GPS.
+Vea [las instrucciones de pruebas](docs/proceso/PRUEBAS_SERVICIOS.md) y
+[el servicio de ubicación](ms-mapa/README.md).
+
+## Funcionalidades del sistema
 
 Trackfast es un sistema completo que trabaja con todos los involucrados en el proceso de entrega de paquetes.
 

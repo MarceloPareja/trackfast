@@ -19,4 +19,5 @@ public sealed class EntregaDto
     public DateTime? Fin { get; set; }
 
     public string CodigoConfirmacion { get; set; } = string.Empty;
+    public string CodigoRastreo { get; set; } = string.Empty;
 }

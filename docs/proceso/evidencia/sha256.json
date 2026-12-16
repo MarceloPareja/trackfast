@@ -1,0 +1,20 @@
+{
+  "artifacts/delivery-tests/65b10e23-5e41-40f9-999f-0f77b71e990f/coverage.cobertura.xml": "55cf2a837f71a115756fff2ac82790001aed7fb31a5a4edc6f18c08acee1c2f9",
+  "artifacts/delivery-tests/68612e7b-1fc3-4d5e-9134-276951489eea/coverage.cobertura.xml": "ddbf82bc11d95d4688ec152e7a0320b01cac9299fa2fe47f9c221702957efcaa",
+  "artifacts/delivery-tests/91fdb1c9-7629-4bbb-b1b5-742ad1f25633/coverage.cobertura.xml": "a8321e4a6ad7e80c531bfe3dba7d1726501f3a35572a871c2c9f45435db347c1",
+  "artifacts/delivery-tests/9b3b7ec1-473a-4d91-b92c-754736977fa9/coverage.cobertura.xml": "2fa7bb26b5587c50304498e4289bf8a3232030fde734985fab14e40539cb6996",
+  "artifacts/delivery-tests/acb6341f-69f1-4864-b3ff-509487a4029a/coverage.cobertura.xml": "0435f8832e233cb71dc96fec27eb3a9b1f5423013bcccbaa9490c3c4208d3690",
+  "artifacts/delivery-tests/tests_net10.0_20261215211257.trx": "4f8211106643b158a2973175f959a40673abd2ee9cbb2c80581db52d82ecfe79",
+  "artifacts/delivery-tests/tests_net10.0_20261215211307.trx": "cf5cab2f356fe18e3e7732ce81e516cc1be693bd7da864de15fdb61ddaedd17a",
+  "artifacts/delivery-tests/tests_net10.0_20261215211323.trx": "0bcc67ee6799a14df20708ce87d378446eb81720ca6785b125a178200dc7dafc",
+  "artifacts/delivery-tests/tests_net10.0_20261215211324.trx": "614207557ab5ef5aa98a1c4e43807d4a02cd58bbccf3b74e012d19bd1013c3c7",
+  "artifacts/delivery-tests/tests_net10.0_20261215211347.trx": "1d16809607e24f820e1cf39ac894664c969eb314f41716fbd78c8a86dec23956",
+  "artifacts/load/20261215-211449-lectura/results.csv": "9c8722ea304996c404265ee546db00275bdd8fd65c5d64a72bd91a768b519346",
+  "artifacts/load/20261215-211449-lectura/summary.json": "719c7770d0c3730861b246ad1f65dff4eac1388078448de55b71f43ff915964d",
+  "artifacts/load/20261215-211517-gps/results.csv": "e5096832e1418222d31b55e2cd5261a091cad47640f585b4dc0ae716abe3fed5",
+  "artifacts/load/20261215-211517-gps/summary.json": "cc95ef90331cf4ce64925073242031da3707c99df80a4e73e46c217e5cbd9170",
+  "artifacts/stack/postman-run.txt": "bb9650cc39d4b0641dcc042e5d4d2edfb14606255bea47a3c677643ba3701a48",
+  "postman/collections/Trackfast.postman_collection.json": "8732ee7c522ce80f8929355af64de6bc0b54fbedc56f034cd163d47b3c835141",
+  "tests/jmeter/Gps.jmx": "5266fa33a212f11eab7bc09f403a16ed2498b91f26a68933ff0a9af49fb66a68",
+  "tests/jmeter/Trackfast.jmx": "f565e36c187b90f2b11c6545b93f27d987ae4e67a7c32fc928e5d1b9e79bfebf"
+}

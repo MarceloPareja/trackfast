@@ -22,7 +22,7 @@ local. Los entornos de pruebas, preproducción y producción se detallan en
 
 ## Requisitos
 
-- SDK de .NET `10.0.302`, fijado en [`global.json`](global.json). El runtime por
+- SDK de .NET `10.0.x` (último feature band estable instalado), seleccionado en [`global.json`](global.json). El runtime por
   sí solo no permite compilar.
 - PostgreSQL local o dockerizado para los datos transaccionales. En desarrollo
   se espera en `localhost:5432`, base `trackfast`.
@@ -118,3 +118,21 @@ La definición completa, los responsables y las variables de entorno están en:
 
 - [Entornos del microservicio](docs/proceso/ENTORNOS.md)
 - [Entornos generales de Trackfast](../docs/proceso/ENTORNOS.md)
+
+
+## Paquetes, repartidores y acceso
+
+Las rutas de información requieren JWT emitido por ms-auth. Crear, modificar,
+eliminar y listar datos maestros exige Administrador/Supervisor. Los servicios
+internos propagan la identidad JWT del operador para consultar por ID y verificar
+el QR del cliente. La clave JWT compartida se configura con `Jwt__Key`.
+
+- `/api/informacion/repartidores`: GET paginado y POST; `/{id}`: GET, PUT y DELETE.
+- `/api/informacion/repartidores/codigo/{codigo}`: resuelve el empleado de la cuenta.
+- `/api/informacion/paquetes`: GET paginado y POST; `/{id}`: GET, PUT y DELETE.
+- Paginación: `pagina=1&limite=50`; máximo 200. Repartidores validan cédula, celular,
+  correo, código único y capacidad entre 1 y 1000. Paquetes requieren cliente
+  existente, descripción y detalle; la guía se genera en el servidor.
+- El estado operativo del paquete pertenece a ms-entregas; no se duplica aquí.
+
+Pruebas integrales: [PRUEBAS_SERVICIOS.md](../docs/proceso/PRUEBAS_SERVICIOS.md).

@@ -29,8 +29,9 @@ public sealed class PasswordHasher : IPasswordHasher
 
     public bool Verify(string hash, string password)
     {
+        if (string.IsNullOrEmpty(hash)) return false;
         var partes = hash.Split('.', 3);
-        if (partes.Length != 3 || !int.TryParse(partes[0], out var iteraciones))
+        if (partes.Length != 3 || !int.TryParse(partes[0], out var iteraciones) || iteraciones is < 1 or > 1_000_000)
         {
             return false;
         }
@@ -39,6 +40,7 @@ public sealed class PasswordHasher : IPasswordHasher
         {
             var salt = Convert.FromBase64String(partes[1]);
             var esperado = Convert.FromBase64String(partes[2]);
+            if (salt.Length != SaltSize || esperado.Length != KeySize) return false;
             var calculado = Rfc2898DeriveBytes.Pbkdf2(password, salt, iteraciones, Algorithm, esperado.Length);
             return CryptographicOperations.FixedTimeEquals(esperado, calculado);
         }

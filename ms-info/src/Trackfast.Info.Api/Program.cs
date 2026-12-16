@@ -16,7 +16,11 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddControllers(options =>
-            options.Filters.Add<TrackfastExceptionFilterAttribute>());
+        {
+            options.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter());
+            options.Filters.Add<TrackfastExceptionFilterAttribute>();
+        });
+        builder.Services.AddInfoAuthentication(builder.Configuration);
         builder.Services.AddValidation();
         builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
@@ -50,6 +54,9 @@ public class Program
         });
         builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
         builder.Services.AddScoped<IClienteService, ClienteService>();
+        builder.Services.AddScoped(typeof(IDatosMaestrosRepository<>), typeof(DatosMaestrosRepository<>));
+        builder.Services.AddScoped<RepartidorService>();
+        builder.Services.AddScoped<PaqueteService>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(options =>
         {
@@ -77,7 +84,10 @@ public class Program
         }
 
         app.UseHttpsRedirection();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapControllers();
+        app.MapGet("/health", () => Results.Ok(new { estado = "activo" }));
         await app.RunAsync();
     }
 }

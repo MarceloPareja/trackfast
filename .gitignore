@@ -416,6 +416,10 @@ FodyWeavers.xsd
 
 # Local History for Visual Studio Code
 .history/
+node_modules/
+postman/.dependencies/
+postman/skills/
+.postman/skills.json
 
 # Built Visual Studio Code Extensions
 *.vsix

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using ec.edu.espe.trackfast.DTOs.Clientes.Entrada;
 using ec.edu.espe.trackfast.DTOs.Clientes.Salida;
 using ec.edu.espe.trackfast.Services;
@@ -12,6 +13,7 @@ namespace ec.edu.espe.trackfast.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 public sealed class ClientesController(IClienteService service) : ControllerBase
 {
+    [Authorize(Roles = "Administrador,Supervisor")]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<ClienteDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ClienteDto>>> ObtenerTodos(CancellationToken cancellationToken) =>
@@ -27,6 +29,7 @@ public sealed class ClientesController(IClienteService service) : ControllerBase
         return Ok(cliente);
     }
 
+    [Authorize(Roles = "Administrador,Supervisor")]
     [HttpPost]
     [ProducesResponseType<ClienteCreadoDto>(StatusCodes.Status201Created)]
     public async Task<ActionResult<ClienteCreadoDto>> Crear(
@@ -36,12 +39,14 @@ public sealed class ClientesController(IClienteService service) : ControllerBase
         return CreatedAtAction(nameof(Obtener), new { id = creado.Id }, creado);
     }
 
+    [Authorize(Roles = "Administrador,Supervisor")]
     [HttpPatch("{id:guid}")]
     [ProducesResponseType<ClienteDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ClienteDto>> Actualizar(
         Guid id, [FromBody] ActualizarClienteDto dto, CancellationToken cancellationToken) =>
         Ok(await service.ActualizarAsync(id, dto, cancellationToken));
 
+    [Authorize(Roles = "Administrador,Supervisor")]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Eliminar(Guid id, CancellationToken cancellationToken)

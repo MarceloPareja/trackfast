@@ -71,7 +71,8 @@ public sealed class AutenticacionService(
 
         actual.Revocado = DateTime.UtcNow;
         var respuesta = await CrearTokenAsync(cuenta, cancellationToken);
-        await cuentas.GuardarAsync(cancellationToken);
+        try { await cuentas.GuardarAsync(cancellationToken); }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { throw new RefreshTokenInvalidoException(); }
         return respuesta;
     }
 
@@ -91,7 +92,9 @@ public sealed class AutenticacionService(
         }
 
         actual.Revocado = DateTime.UtcNow;
-        await refreshTokens.GuardarAsync(cancellationToken);
+        try { await refreshTokens.GuardarAsync(cancellationToken); }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        { /* Otra solicitud ya revocó el mismo token; cerrar sesión sigue siendo idempotente. */ }
     }
 
     public async Task<CuentaDto> ObtenerCuentaAsync(

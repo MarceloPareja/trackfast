@@ -10,6 +10,7 @@ public sealed class EntregaConfiguration : IEntityTypeConfiguration<Entrega>
     {
         builder.ToTable("entrega");
         builder.HasKey(entrega => entrega.Id);
+        builder.Property(entrega => entrega.Version).IsRowVersion();
 
         builder.Property(entrega => entrega.Id).HasColumnName("id_entrega");
         builder.Property(entrega => entrega.IdRecorrido).HasColumnName("id_recorrido");
@@ -22,8 +23,11 @@ public sealed class EntregaConfiguration : IEntityTypeConfiguration<Entrega>
         builder.Property(entrega => entrega.CodigoConfirmacion)
             .HasColumnName("codigo_confirmacion").HasMaxLength(64).IsRequired();
 
-        builder.HasIndex(entrega => entrega.IdPaqueteRef);
+        builder.HasIndex(entrega => entrega.IdPaqueteRef).IsUnique()
+            .HasFilter("estado NOT IN ('Completada', 'Cancelada')");
         builder.HasIndex(entrega => entrega.CodigoConfirmacion).IsUnique();
+        builder.Property(entrega => entrega.CodigoRastreo).HasColumnName("codigo_rastreo").HasMaxLength(64).IsRequired();
+        builder.HasIndex(entrega => entrega.CodigoRastreo).IsUnique();
 
         builder.HasOne(entrega => entrega.Recorrido)
             .WithMany(recorrido => recorrido.Entregas)

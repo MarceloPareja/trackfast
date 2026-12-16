@@ -78,6 +78,7 @@ public class Program
         builder.Services.AddScoped<IEntregaRepository, EntregaRepository>();
         builder.Services.AddScoped<IRecorridoService, RecorridoService>();
         builder.Services.AddScoped<IEntregaService, EntregaService>();
+        builder.Services.AddScoped<IActorEntrega, ActorEntrega>();
 
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
@@ -145,7 +146,7 @@ public class Program
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
-        app.MapHealthChecks("/health");
+        app.MapGet("/health", () => Results.Ok(new { estado = "activo" }));
         await app.RunAsync();
     }
 }

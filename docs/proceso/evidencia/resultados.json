@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-12-15T21:18:33-05:00",
+  "branch": "feat/23-servicios-tdd",
+  "baseCommit": "f0953aa224e5e1f348b4d4bafd29a1ab2e73ec5c",
+  "dotnet": {
+    "tests": {
+      "total": 184,
+      "passed": 184,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    "coverage": {
+      "Trackfast.Gateway": {
+        "lineRate": 0.8898999999999999,
+        "branchRate": 0.5832999999999999
+      },
+      "Trackfast.Mapa.Api": {
+        "lineRate": 0.7711,
+        "branchRate": 0.602
+      },
+      "Trackfast.Auth.Api": {
+        "lineRate": 0.7216,
+        "branchRate": 0.5384
+      },
+      "Trackfast.Info.Api": {
+        "lineRate": 0.7976000000000001,
+        "branchRate": 0.6466
+      },
+      "Trackfast.Entregas.Api": {
+        "lineRate": 0.7040000000000001,
+        "branchRate": 0.5509000000000001
+      }
+    },
+    "minimumLineRate": 0.65
+  },
+  "postman": {
+    "requests": {
+      "executed": 95,
+      "failed": 0
+    },
+    "assertions": {
+      "executed": 123,
+      "failed": 0
+    },
+    "test-scripts": {
+      "executed": 95,
+      "failed": 0
+    },
+    "prerequest-scripts": {
+      "executed": 6,
+      "failed": 0
+    }
+  },
+  "jmeter": [
+    {
+      "profile": "lectura",
+      "threads": 10,
+      "loops": 20,
+      "rampSeconds": 10,
+      "samples": 1001,
+      "errors": 0,
+      "errorRate": 0.0,
+      "p95Ms": 24,
+      "p99Ms": 28,
+      "throughputPerSecond": 46.364057433997225,
+      "labels": {
+        "Auth - validar": {
+          "samples": 200,
+          "errors": 0,
+          "p95Ms": 3
+        },
+        "Entregas - contexto": {
+          "samples": 200,
+          "errors": 0,
+          "p95Ms": 24
+        },
+        "Entregas - informe": {
+          "samples": 200,
+          "errors": 0,
+          "p95Ms": 6
+        },
+        "Info - cliente": {
+          "samples": 200,
+          "errors": 0,
+          "p95Ms": 6
+        },
+        "Login administrador": {
+          "samples": 1,
+          "errors": 0,
+          "p95Ms": 129
+        },
+        "Mapa - trayectoria": {
+          "samples": 200,
+          "errors": 0,
+          "p95Ms": 26
+        }
+      },
+      "thresholds": {
+        "p95Ms": 2000,
+        "maxErrorRate": 0.01
+      },
+      "source": "artifacts/load/20261215-211449-lectura/summary.json"
+    },
+    {
+      "profile": "gps",
+      "threads": 10,
+      "loops": 20,
+      "rampSeconds": 10,
+      "samples": 201,
+      "errors": 0,
+      "errorRate": 0.0,
+      "p95Ms": 41,
+      "p99Ms": 49,
+      "throughputPerSecond": 15.524832007414846,
+      "labels": {
+        "Login repartidor": {
+          "samples": 1,
+          "errors": 0,
+          "p95Ms": 103
+        },
+        "Mapa - persistir GPS": {
+          "samples": 200,
+          "errors": 0,
+          "p95Ms": 41
+        }
+      },
+      "thresholds": {
+        "p95Ms": 2000,
+        "maxErrorRate": 0.01
+      },
+      "source": "artifacts/load/20261215-211517-gps/summary.json"
+    }
+  ]
+}

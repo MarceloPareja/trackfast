@@ -14,11 +14,14 @@ public class DocumentationTests
     [Fact]
     public async Task SwaggerUiIsAvailableInDevelopment()
     {
+        // Arrange: datos y dependencias del fixture de esta prueba.
         using var factory = CreateFactory("Development");
         using var client = CreateClient(factory);
 
+        // Act
         using var response = await client.GetAsync("/swagger/index.html");
 
+        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("swagger-ui-bundle.js", await response.Content.ReadAsStringAsync());
     }
@@ -26,11 +29,14 @@ public class DocumentationTests
     [Fact]
     public async Task OpenApiDocumentIdentifiesTheAuthService()
     {
+        // Arrange: datos y dependencias del fixture de esta prueba.
         using var factory = CreateFactory("Development");
         using var client = CreateClient(factory);
 
+        // Act
         using var response = await client.GetAsync("/swagger/v1/swagger.json");
 
+        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var info = document.RootElement.GetProperty("info");
@@ -49,12 +55,15 @@ public class DocumentationTests
     [InlineData("Production")]
     public async Task DocumentationIsNotExposedOutsideDevelopment(string environment)
     {
+        // Arrange: datos y dependencias del fixture de esta prueba.
         using var factory = CreateFactory(environment);
         using var client = CreateClient(factory);
 
+        // Act
         using var uiResponse = await client.GetAsync("/swagger/index.html");
         using var documentResponse = await client.GetAsync("/swagger/v1/swagger.json");
 
+        // Assert
         Assert.Equal(HttpStatusCode.NotFound, uiResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, documentResponse.StatusCode);
     }
@@ -62,11 +71,14 @@ public class DocumentationTests
     [Fact]
     public async Task HealthEndpointIsAvailable()
     {
+        // Arrange: datos y dependencias del fixture de esta prueba.
         using var factory = CreateFactory("Testing");
         using var client = CreateClient(factory);
 
+        // Act
         using var response = await client.GetAsync("/health");
 
+        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 

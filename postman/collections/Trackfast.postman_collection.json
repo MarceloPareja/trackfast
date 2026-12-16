@@ -1,0 +1,3672 @@
+{
+  "info": {
+    "name": "Trackfast - servicios y regresión completa",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Datos sintéticos. Ejecutar en Testing aislado. Carpetas en orden. El motor vial usa una simulación explícita; los servicios y las BD son reales. No ejecutar sobre producción."
+  },
+  "variable": [
+    {
+      "key": "invalidToken",
+      "value": "invalido"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Autenticación y permisos",
+      "item": [
+        {
+          "name": "Sin JWT - información",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/clientes",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 401', () => pm.expect(pm.response.code, pm.response.text()).to.eql(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JWT malformado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/clientes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{invalidToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 401', () => pm.expect(pm.response.code, pm.response.text()).to.eql(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login incorrecto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/autenticacion/iniciar-sesion",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario\": \"admin\", \"clave\": \"incorrecta\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 401', () => pm.expect(pm.response.code, pm.response.text()).to.eql(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/autenticacion/iniciar-sesion",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario\": \"admin\", \"clave\": \"Admin123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "const t=pm.response.json(); pm.expect(t.accessToken).to.be.a('string'); pm.expect(t.refreshToken).to.be.a('string'); pm.collectionVariables.set('adminToken',t.accessToken); pm.collectionVariables.set('adminRefresh',t.refreshToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login repartidor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/autenticacion/iniciar-sesion",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario\": \"repartidor\", \"clave\": \"Repartidor123!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "const t=pm.response.json(); pm.expect(t.accessToken).to.be.a('string'); pm.expect(t.refreshToken).to.be.a('string'); pm.collectionVariables.set('courierToken',t.accessToken); pm.collectionVariables.set('courierRefresh',t.refreshToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/autenticacion/validar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().valido).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuentas administrador",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/autenticacion/cuentas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "const a=pm.response.json(); pm.expect(a.length).to.be.above(0); pm.collectionVariables.set('accountId',a[0].id); pm.expect(JSON.stringify(a)).not.to.include('hashClave');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar cuenta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/autenticacion/cuentas/{{accountId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuentas ajenas al rol",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/autenticacion/cuentas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 403', () => pm.expect(pm.response.code, pm.response.text()).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear cliente sin rol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/clientes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 403', () => pm.expect(pm.response.code, pm.response.text()).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Información y datos maestros",
+      "item": [
+        {
+          "name": "Crear cliente - HU1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/clientes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cedula\": \"{{cedula}}\", \"nombres\": \"Prueba\", \"apellidos\": \"Autom\\u00e1tica\", \"correo\": \"{{email}}\", \"celular\": \"{{phone}}\", \"direccion\": \"Quito - datos sint\\u00e9ticos\", \"dirLatitud\": -0.1807, \"dirLongitud\": -78.4678}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Arrange: datos sintéticos diferentes por ejecución y cédula ecuatoriana válida.",
+                  "const n=Math.floor(Math.random()*1000000).toString().padStart(6,'0');",
+                  "const digits=('090'+n).split('').map(Number);",
+                  "const sum=digits.reduce((s,x,i)=>{let v=x*(i%2===0?2:1);return s+(v>9?v-9:v)},0);",
+                  "pm.collectionVariables.set('cedula',digits.join('')+((10-sum%10)%10));",
+                  "pm.collectionVariables.set('email','test-'+Date.now()+'-'+n+'@example.invalid');",
+                  "pm.collectionVariables.set('phone','099'+n+'1');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('clientId', pm.response.json().id); pm.collectionVariables.set('clientCode',pm.response.json().codVerificacion); pm.expect(pm.response.json().codVerificacion).to.have.lengthOf(12);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/clientes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cedula\": \"{{cedula}}\", \"nombres\": \"Prueba\", \"apellidos\": \"Autom\\u00e1tica\", \"correo\": \"{{email}}\", \"celular\": \"{{phone}}\", \"direccion\": \"Quito - datos sint\\u00e9ticos\", \"dirLatitud\": -0.1807, \"dirLongitud\": -78.4678}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente inválido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/clientes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/clientes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar cliente sin revelar QR",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/clientes/{{clientId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json()).not.to.have.property('codVerificacion');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar dirección",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/clientes/{{clientId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"direccion\": \"Quito - direcci\\u00f3n actualizada\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verificar QR correcto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/clientes/{{clientId}}/verificar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"codigo\": \"{{clientCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().valido).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verificar QR incorrecto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/clientes/{{clientId}}/verificar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"codigo\": \"XXXXXXXXXXXX\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().valido).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear repartidor - HU2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/repartidores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cedula\": \"{{cedula}}\", \"nombres\": \"Prueba\", \"apellidos\": \"Autom\\u00e1tica\", \"correo\": \"{{email}}\", \"celular\": \"{{phone}}\", \"codigoEmpleado\": \"E2E-{{cedula}}\", \"capacidadMaxima\": 3, \"disponible\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Arrange: datos sintéticos diferentes por ejecución y cédula ecuatoriana válida.",
+                  "const n=Math.floor(Math.random()*1000000).toString().padStart(6,'0');",
+                  "const digits=('090'+n).split('').map(Number);",
+                  "const sum=digits.reduce((s,x,i)=>{let v=x*(i%2===0?2:1);return s+(v>9?v-9:v)},0);",
+                  "pm.collectionVariables.set('cedula',digits.join('')+((10-sum%10)%10));",
+                  "pm.collectionVariables.set('email','test-'+Date.now()+'-'+n+'@example.invalid');",
+                  "pm.collectionVariables.set('phone','099'+n+'1');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('temporaryCourierId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repartidor duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/repartidores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cedula\": \"{{cedula}}\", \"nombres\": \"Prueba\", \"apellidos\": \"Autom\\u00e1tica\", \"correo\": \"{{email}}\", \"celular\": \"{{phone}}\", \"codigoEmpleado\": \"E2E-{{cedula}}\", \"capacidadMaxima\": 3, \"disponible\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar repartidor",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/repartidores/{{temporaryCourierId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cedula\": \"{{cedula}}\", \"nombres\": \"Prueba\", \"apellidos\": \"Autom\\u00e1tica\", \"correo\": \"{{email}}\", \"celular\": \"{{phone}}\", \"codigoEmpleado\": \"E2E-{{cedula}}\", \"capacidadMaxima\": 3, \"disponible\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar repartidores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/repartidores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar repartidor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/repartidores/{{temporaryCourierId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolver empleado de la cuenta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/repartidores/codigo/EMP-1001",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('courierId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Capacidad inválida",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/repartidores/{{temporaryCourierId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cedula\": \"{{cedula}}\", \"nombres\": \"Prueba\", \"apellidos\": \"Autom\\u00e1tica\", \"correo\": \"{{email}}\", \"celular\": \"{{phone}}\", \"codigoEmpleado\": \"E2E-{{cedula}}\", \"capacidadMaxima\": 0, \"disponible\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear paquete 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/paquetes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idClienteRef\": \"{{clientId}}\", \"descripcion\": \"Paquete de prueba\", \"detalle\": \"Datos sint\\u00e9ticos\", \"instruccionesManejo\": \"Fr\\u00e1gil\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('packageId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear paquete 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/paquetes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idClienteRef\": \"{{clientId}}\", \"descripcion\": \"Paquete de prueba\", \"detalle\": \"Datos sint\\u00e9ticos\", \"instruccionesManejo\": \"Fr\\u00e1gil\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('packageId2', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paquete sin destinatario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/paquetes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idClienteRef\": \"00000000-0000-0000-0000-000000000000\", \"descripcion\": \"Paquete de prueba\", \"detalle\": \"Datos sint\\u00e9ticos\", \"instruccionesManejo\": \"Fr\\u00e1gil\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar paquete",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/paquetes/{{packageId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idClienteRef\": \"{{clientId}}\", \"descripcion\": \"Paquete de prueba\", \"detalle\": \"Datos sint\\u00e9ticos\", \"instruccionesManejo\": \"Fr\\u00e1gil\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar paquete",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/paquetes/{{packageId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar paquetes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/paquetes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Límite excesivo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/paquetes?limite=201",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paquete inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/paquetes/00000000-0000-0000-0000-000000000001",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 404', () => pm.expect(pm.response.code, pm.response.text()).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Asignación, cola y contexto",
+      "item": [
+        {
+          "name": "Crear recorrido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/recorridos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idRepartidorRef\": \"{{courierId}}\", \"fecha\": \"{{today}}\", \"observaciones\": \"Recorrido E2E\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('today',new Date().toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('routeId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar recorridos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/recorridos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar recorrido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/recorridos/{{routeId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Asignar entrega 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idRecorrido\": \"{{routeId}}\", \"idPaqueteRef\": \"{{packageId}}\", \"idClienteRef\": \"{{clientId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('deliveryId', pm.response.json().id); pm.collectionVariables.set('tracking',pm.response.json().codigoRastreo); pm.environment.set('loadDeliveryId',pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Asignar entrega 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idRecorrido\": \"{{routeId}}\", \"idPaqueteRef\": \"{{packageId2}}\", \"idClienteRef\": \"{{clientId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('deliveryId2', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paquete ya asignado - HU4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idRecorrido\": \"{{routeId}}\", \"idPaqueteRef\": \"{{packageId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cola antes del turno - HU9",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/rastreo/{{tracking}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().esSuTurno).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seguimiento oculto antes del turno",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/mapa/seguimiento/{{tracking}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 404', () => pm.expect(pm.response.code, pm.response.text()).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar entregas propias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar entrega",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contexto agregado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/contexto",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().repartidor.codigoEmpleado).to.eql('EMP-1001');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar entrega - HU5",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\": \"En progreso\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Un único destino activo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId2}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\": \"En progreso\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No omitir QR por PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\": \"Completada\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Ubicación, trayectoria e incidencias",
+      "item": [
+        {
+          "name": "Publicar GPS - HU8",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/ubicaciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitud\": -0.1807, \"longitud\": -78.4678, \"precisionMetros\": 5, \"capturada\": \"{{gpsTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('gpsTime',new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().punto.coordinates).to.eql([-78.4678,-0.1807]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reintento GPS idempotente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/ubicaciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitud\": -0.1807, \"longitud\": -78.4678, \"precisionMetros\": 5, \"capturada\": \"{{gpsTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mismo instante con otro punto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/ubicaciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitud\": -0.1808, \"longitud\": -78.4678, \"precisionMetros\": 5, \"capturada\": \"{{gpsTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Segunda posición",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/ubicaciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitud\": -0.1798, \"longitud\": -78.4669, \"precisionMetros\": 5, \"capturada\": \"{{gpsTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('gpsTime',new Date(Date.now()+10).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coordenada inválida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/ubicaciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitud\": 91, \"longitud\": -78.4678, \"precisionMetros\": 5, \"capturada\": \"{{gpsTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GPS reservado al repartidor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/ubicaciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitud\": -0.1807, \"longitud\": -78.4678, \"precisionMetros\": 5, \"capturada\": \"{{gpsTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 403', () => pm.expect(pm.response.code, pm.response.text()).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seguimiento público y trayectoria",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/mapa/seguimiento/{{tracking}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "const p=pm.response.json(); pm.expect(p.geometriaCalculada.type).to.eql('LineString'); pm.expect(p.geometriaCalculada.coordinates).to.have.lengthOf(2); pm.expect(p.proximaConsultaSegundos).to.eql(120); pm.expect(p).not.to.have.property('idCliente'); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historial administrador",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/traza",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().ubicaciones).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historial prohibido al repartidor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/traza",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 403', () => pm.expect(pm.response.code, pm.response.text()).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Límite de historial",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/traza?limite=1001",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Incidencia - HU6",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/incidencias",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tipo\": \"Tr\\u00e1fico\", \"observaciones\": \"Prueba autom\\u00e1tica\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Incidencia visible sin datos privados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/mapa/seguimiento/{{tracking}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().incidencias[0].tipo).to.eql('Tráfico'); pm.expect(pm.response.json().incidencias[0]).not.to.have.property('observaciones');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reanudar tras retraso",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\": \"En progreso\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Motor de rutas (simulación local)",
+      "item": [
+        {
+          "name": "OSRM modo ok",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{osrmControl}}/__mode/ok",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calcular ruta ok",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/rutas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coordenadas\": [[-78.4678, -0.1807], [-78.4669, -0.1798]]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().geometria.type).to.eql('LineString');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OSRM modo no-route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{osrmControl}}/__mode/no-route",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calcular ruta no-route",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/rutas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coordenadas\": [[-78.4678, -0.1807], [-78.4669, -0.1798]]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 422', () => pm.expect(pm.response.code, pm.response.text()).to.eql(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OSRM modo error",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{osrmControl}}/__mode/error",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calcular ruta error",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/rutas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coordenadas\": [[-78.4678, -0.1807], [-78.4669, -0.1798]]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 503', () => pm.expect(pm.response.code, pm.response.text()).to.eql(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OSRM modo malformed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{osrmControl}}/__mode/malformed",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calcular ruta malformed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/rutas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coordenadas\": [[-78.4678, -0.1807], [-78.4669, -0.1798]]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 503', () => pm.expect(pm.response.code, pm.response.text()).to.eql(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OSRM modo slow",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{osrmControl}}/__mode/slow",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calcular ruta slow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/rutas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coordenadas\": [[-78.4678, -0.1807], [-78.4669, -0.1798]]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 503', () => pm.expect(pm.response.code, pm.response.text()).to.eql(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restablecer OSRM",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{osrmControl}}/__mode/ok",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ruta sin puntos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/rutas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coordenadas\": []}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Confirmación, cierre y estadísticas",
+      "item": [
+        {
+          "name": "Código de cliente incorrecto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/confirmar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"codigo\": \"XXXXXXXXXXXX\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 400', () => pm.expect(pm.response.code, pm.response.text()).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar con QR del cliente - HU7",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/confirmar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"codigo\": \"{{clientCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.expect(pm.response.json().estado).to.eql('Completada');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Privacidad tras completar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/mapa/seguimiento/{{tracking}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 404', () => pm.expect(pm.response.code, pm.response.text()).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No publicar GPS finalizado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/mapa/entregas/{{deliveryId}}/ubicaciones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitud\": -0.1807, \"longitud\": -78.4678, \"precisionMetros\": 5, \"capturada\": \"{{gpsTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estado final inmutable",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\": \"En progreso\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sin incidencias tras completar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/incidencias",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tipo\": \"Tard\\u00eda\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Informe - HU3 HU10",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/informe",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "const r=pm.response.json(); pm.expect(r.entregadas).to.be.above(0); pm.expect(r.total).to.be.at.least(r.entregadas);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Informe exige supervisor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/informe",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 403', () => pm.expect(pm.response.code, pm.response.text()).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar segunda entrega",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId2}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{courierToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\": \"Cancelada\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No borrar historial de recorrido",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/recorridos/{{routeId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Renovación y limpieza de datos propios",
+      "item": [
+        {
+          "name": "Rotar refresh",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/autenticacion/renovar",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\": \"{{adminRefresh}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 200', () => pm.expect(pm.response.code, pm.response.text()).to.eql(200));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('newRefresh',pm.response.json().refreshToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar refresh consumido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/autenticacion/renovar",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\": \"{{adminRefresh}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 401', () => pm.expect(pm.response.code, pm.response.text()).to.eql(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/autenticacion/cerrar-sesion",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\": \"{{newRefresh}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 204', () => pm.expect(pm.response.code, pm.response.text()).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar refresh revocado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/autenticacion/renovar",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\": \"{{newRefresh}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 401', () => pm.expect(pm.response.code, pm.response.text()).to.eql(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrar repartidor temporal",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/repartidores/{{temporaryCourierId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 204', () => pm.expect(pm.response.code, pm.response.text()).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear recorrido vacío",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/entregas/recorridos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idRepartidorRef\": \"{{courierId}}\", \"fecha\": \"{{today}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('emptyRouteId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrar recorrido vacío",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/entregas/recorridos/{{emptyRouteId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 204', () => pm.expect(pm.response.code, pm.response.text()).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear cliente temporal para borrado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/clientes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cedula\": \"{{cedula}}\", \"nombres\": \"Prueba\", \"apellidos\": \"Autom\\u00e1tica\", \"correo\": \"{{email}}\", \"celular\": \"{{phone}}\", \"direccion\": \"Quito - datos sint\\u00e9ticos\", \"dirLatitud\": -0.1807, \"dirLongitud\": -78.4678}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Arrange: datos sintéticos diferentes por ejecución y cédula ecuatoriana válida.",
+                  "const n=Math.floor(Math.random()*1000000).toString().padStart(6,'0');",
+                  "const digits=('090'+n).split('').map(Number);",
+                  "const sum=digits.reduce((s,x,i)=>{let v=x*(i%2===0?2:1);return s+(v>9?v-9:v)},0);",
+                  "pm.collectionVariables.set('cedula',digits.join('')+((10-sum%10)%10));",
+                  "pm.collectionVariables.set('email','test-'+Date.now()+'-'+n+'@example.invalid');",
+                  "pm.collectionVariables.set('phone','099'+n+'1');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('cleanupClientId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear paquete temporal para borrado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/informacion/paquetes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idClienteRef\": \"{{cleanupClientId}}\", \"descripcion\": \"Paquete de prueba\", \"detalle\": \"Datos sint\\u00e9ticos\", \"instruccionesManejo\": \"Fr\\u00e1gil\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 201', () => pm.expect(pm.response.code, pm.response.text()).to.eql(201));",
+                  "pm.test('Contrato y resultados', () => {",
+                  "pm.collectionVariables.set('cleanupPackageId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No borrar cliente con paquete relacionado",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/clientes/{{cleanupClientId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 409', () => pm.expect(pm.response.code, pm.response.text()).to.eql(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrar paquete temporal",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/paquetes/{{cleanupPackageId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 204', () => pm.expect(pm.response.code, pm.response.text()).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrar cliente temporal",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/clientes/{{cleanupClientId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 204', () => pm.expect(pm.response.code, pm.response.text()).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente borrado no existe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/informacion/clientes/{{cleanupClientId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Assert",
+                  "pm.test('Estado HTTP 404', () => pm.expect(pm.response.code, pm.response.text()).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

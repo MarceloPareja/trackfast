@@ -20,7 +20,7 @@ local. Los entornos de pruebas, preproducción y producción se detallan en
 
 ## Requisitos
 
-- SDK de .NET `11.0.100`, fijado en [`global.json`](global.json), con destino
+- SDK de .NET `10.0.x` (último feature band estable instalado), seleccionado en [`global.json`](global.json), con destino
   `net10.0`.
 - PostgreSQL local o dockerizado. En desarrollo se espera en `localhost:5432`,
   base `trackfast_entregas`.
@@ -54,20 +54,24 @@ dotnet run --project src/Trackfast.Entregas.Api --no-launch-profile -- --environ
 | GET | `/api/entregas/{id}/contexto` | Entrega + cliente + paquete + repartidor desde ms-info |
 | PATCH | `/api/entregas/{id}/estado` | Cambiar el estado de la entrega |
 | POST | `/api/entregas/{id}/incidencias` | Reportar una incidencia |
-| POST | `/api/entregas/{id}/confirmar` | Confirmar con el código de entrega |
+| POST | `/api/entregas/{id}/confirmar` | Confirmar con el QR/código del cliente asignado |
 
-Todas las rutas requieren `Authorization: Bearer <JWT>`.
+Las rutas operativas requieren `Authorization: Bearer <JWT>`. `GET /api/entregas/rastreo/{codigo}` es público por enlace confidencial.
+
+Crear recorridos/entregas e informes exige Administrador o Supervisor. Un repartidor solo consulta y opera sus propias entregas. La asignación valida referencias, disponibilidad, capacidad y paquete único activo; las asignaciones concurrentes se serializan por repartidor. Solo puede haber un destino en progreso o retrasado por repartidor.
+
+También existen `GET /api/entregas` (filtros y paginación de 1 a 200), `GET /api/entregas/informe` y `GET /api/entregas/rastreo/{codigo}` (turno e incidencias públicas). La confirmación consulta `POST /api/informacion/clientes/{id}/verificar`; no acepta el código interno de entrega. El PATCH genérico no permite completar la entrega.
+
+La guía de pruebas de todos los servicios, Postman y JMeter está en [PRUEBAS_SERVICIOS.md](../docs/proceso/PRUEBAS_SERVICIOS.md).
 
 ## Máquina de estados
 
 ```
-Asignada ──▶ En progreso ──▶ Completada
-   │             │  ▲
-   │             ▼  │
-   └────────▶ Retrasada
-   │             │
-   ▼             ▼
-Cancelada     Cancelada
+Asignada ──▶ En progreso ◀──▶ Retrasada
+   │             │                │
+   │             ├──▶ Completada ◀─┤
+   ▼             ▼                ▼
+Cancelada     Cancelada         Cancelada
 ```
 
 | Estado | Significado |

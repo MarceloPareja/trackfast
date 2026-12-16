@@ -11,4 +11,5 @@ public sealed class RepartidorResumenDto
     public string Apellidos { get; set; } = string.Empty;
 
     public bool Disponible { get; set; }
+    public int CapacidadMaxima { get; set; }
 }

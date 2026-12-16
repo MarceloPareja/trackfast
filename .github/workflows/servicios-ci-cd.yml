@@ -1,0 +1,105 @@
+name: Servicios CI y CD provisional
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'feat/**', 'feature/**', 'fix/**', 'refact/**', 'test/**', 'chore/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  build-test:
+    name: Compilar y probar los cinco proyectos
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Restaurar dependencias
+        run: dotnet restore Trackfast.sln -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror:NU1901,NU1902,NU1903,NU1904
+      - name: Compilar Release
+        run: dotnet build Trackfast.sln -c Release --no-restore
+      - name: Pruebas unitarias e integración con bases reales
+        run: dotnet test Trackfast.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory artifacts/ci-tests --logger "trx;LogFilePrefix=tests"
+      - name: Resumen y umbral de cobertura
+        if: always()
+        run: python scripts/summarize-tests.py artifacts/ci-tests --min-line-rate 0.65
+      - name: Guardar TRX y cobertura
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pruebas-dotnet
+          path: |
+            artifacts/ci-tests/**/*.trx
+            artifacts/ci-tests/**/coverage.cobertura.xml
+            artifacts/ci-tests/summary.json
+          retention-days: 14
+          if-no-files-found: warn
+
+  functional-load:
+    name: Postman y carga JMeter de lectura y GPS
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar Postman CLI fijado
+        run: |
+          POSTMAN_INSTALL_DIR="$RUNNER_TEMP/postman-cli"
+          npm install --global --prefix "$POSTMAN_INSTALL_DIR" postman-cli@1.80.0
+          echo "$POSTMAN_INSTALL_DIR/bin" >> "$GITHUB_PATH"
+          "$POSTMAN_INSTALL_DIR/bin/postman" --version
+      - name: Regresión HTTP y ambos perfiles de carga
+        run: python scripts/test-stack.py --functional --load --threads 5 --loops 10 --ramp 5
+      - name: Guardar métricas y dashboards sin tokens
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pruebas-http-y-carga
+          path: |
+            artifacts/stack/postman-run.txt
+            artifacts/load/**/summary.json
+            artifacts/load/**/results.csv
+            artifacts/load/**/dashboard/**
+          retention-days: 14
+          if-no-files-found: warn
+
+  cd-placeholder:
+    name: CD pendiente de plataforma
+    needs: [build-test, functional-load]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Informar estado de CD
+        run: echo "CI completada. CD pendiente de definir la plataforma de despliegue; no se despliega ningún servicio."

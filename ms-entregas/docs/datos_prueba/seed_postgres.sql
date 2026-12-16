@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS entrega (
     asignada timestamp NOT NULL,
     inicio timestamp,
     fin timestamp,
-    codigo_confirmacion varchar(64) NOT NULL UNIQUE
+    codigo_confirmacion varchar(64) NOT NULL UNIQUE,
+    codigo_rastreo varchar(64) NOT NULL UNIQUE DEFAULT (replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
 );
 
 CREATE INDEX IF NOT EXISTS ix_entrega_paquete ON entrega (id_paquete_ref);

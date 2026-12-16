@@ -1,0 +1,8 @@
+version: 1
+name: osrm
+origin: osrm.test
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

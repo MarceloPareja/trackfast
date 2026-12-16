@@ -8,10 +8,23 @@ namespace ec.edu.espe.trackfast.Controllers;
 
 [ApiController]
 [Route("api/entregas")]
-[Authorize]
+[Authorize(Roles = "Administrador,Supervisor,Repartidor")]
 public sealed class EntregasController(IEntregaService service) : ControllerBase
 {
+    [HttpGet]
+    public async Task<IActionResult> Listar(Guid? repartidor, string? estado, CancellationToken ct, int pagina = 1, int limite = 50) =>
+        Ok(await service.ListarAsync(repartidor, estado, pagina, limite, ct));
+
+    [HttpGet("informe")]
+    [Authorize(Roles = "Administrador,Supervisor")]
+    public async Task<IActionResult> Informe(Guid? repartidor, CancellationToken ct) => Ok(await service.ResumenAsync(repartidor, ct));
+
+    [HttpGet("rastreo/{codigo}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Rastrear(string codigo, CancellationToken ct)
+    { Response.Headers.CacheControl = "no-store"; return Ok(await service.RastrearAsync(codigo, ct)); }
     [HttpPost]
+    [Authorize(Roles = "Administrador,Supervisor")]
     [ProducesResponseType<EntregaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

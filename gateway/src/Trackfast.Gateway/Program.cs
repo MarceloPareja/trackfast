@@ -113,7 +113,7 @@ public class Program
         app.UseAuthorization();
 
         app.MapReverseProxy().RequireRateLimiting("fixed");
-        app.MapHealthChecks("/health");
+        app.MapGet("/health", () => Results.Ok(new { estado = "activo" }));
 
         app.Run();
     }

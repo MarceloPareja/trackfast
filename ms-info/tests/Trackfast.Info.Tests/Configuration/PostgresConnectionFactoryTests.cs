@@ -9,6 +9,7 @@ public sealed class PostgresConnectionFactoryTests
     [Fact]
     public void PriorizaLaCadenaDeConexionDirecta()
     {
+        // Arrange
         var configuration = CrearConfiguracion(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Postgres"] = "Host=directo;Port=5433;Database=directa;Username=usuario;Password=clave",
@@ -16,8 +17,10 @@ public sealed class PostgresConnectionFactoryTests
             ["Postgres:Host"] = "perfil"
         });
 
+        // Act
         var cadena = PostgresConnectionFactory.Resolve(configuration);
 
+        // Assert
         Assert.Equal(
             "Host=directo;Port=5433;Database=directa;Username=usuario;Password=clave",
             cadena);
@@ -26,6 +29,7 @@ public sealed class PostgresConnectionFactoryTests
     [Fact]
     public void LasVariablesDeEntornoTienenPrioridadSobreLaSeccion()
     {
+        // Arrange
         var configuration = CrearConfiguracion(new Dictionary<string, string?>
         {
             ["POSTGRES_HOST"] = "postgres-docker",
@@ -37,9 +41,11 @@ public sealed class PostgresConnectionFactoryTests
             ["Postgres:Database"] = "trackfast_local"
         });
 
+        // Act
         var cadena = PostgresConnectionFactory.Resolve(configuration);
         var constructor = new NpgsqlConnectionStringBuilder(cadena);
 
+        // Assert
         Assert.Equal("postgres-docker", constructor.Host);
         Assert.Equal(5544, constructor.Port);
         Assert.Equal("trackfast_docker", constructor.Database);
@@ -50,6 +56,7 @@ public sealed class PostgresConnectionFactoryTests
     [Fact]
     public void ConstruyeLaCadenaDesdeLaSeccionDelPerfil()
     {
+        // Arrange
         var configuration = CrearConfiguracion(new Dictionary<string, string?>
         {
             ["Postgres:Host"] = "postgres",
@@ -60,9 +67,11 @@ public sealed class PostgresConnectionFactoryTests
             ["Postgres:SslMode"] = "Require"
         });
 
+        // Act
         var cadena = PostgresConnectionFactory.Resolve(configuration);
         var constructor = new NpgsqlConnectionStringBuilder(cadena);
 
+        // Assert
         Assert.Equal("postgres", constructor.Host);
         Assert.Equal("trackfast", constructor.Database);
         Assert.Equal("trackfast", constructor.Username);
@@ -73,13 +82,17 @@ public sealed class PostgresConnectionFactoryTests
     [Fact]
     public void DevuelveNullCuandoNoHayHostConfigurado()
     {
+        // Arrange
         var configuration = CrearConfiguracion(new Dictionary<string, string?>
         {
             ["Postgres:Host"] = "",
             ["Postgres:Port"] = "5432"
         });
 
-        Assert.Null(PostgresConnectionFactory.Resolve(configuration));
+        // Act
+        var resultado = PostgresConnectionFactory.Resolve(configuration);
+        // Assert
+        Assert.Null(resultado);
     }
 
     private static IConfiguration CrearConfiguracion(Dictionary<string, string?> valores) =>

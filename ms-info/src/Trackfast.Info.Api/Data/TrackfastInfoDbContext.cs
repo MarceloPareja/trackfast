@@ -16,6 +16,8 @@ public class TrackfastInfoDbContext : DbContext
     }
 
     public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Repartidor> Repartidores => Set<Repartidor>();
+    public DbSet<Paquete> Paquetes => Set<Paquete>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
